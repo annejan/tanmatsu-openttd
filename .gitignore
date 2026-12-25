@@ -1,0 +1,6 @@
+/host/
+/upstream/
+/upstream-*/
+/data/
+__pycache__
+*.bak

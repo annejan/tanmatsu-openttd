@@ -1,0 +1,115 @@
+diff --git a/src/video/null_v.cpp b/src/video/null_v.cpp
+index f7f23c6d68..52c8385fa9 100644
+--- a/src/video/null_v.cpp
++++ b/src/video/null_v.cpp
+@@ -13,6 +13,49 @@
+ #include "../gfx_func.h"
+ #include "../blitter/factory.hpp"
+ #include "null_v.h"
++#include "../viewport_func.h"
++#include "../window_func.h"
++#include "../window_gui.h"
++#include "../town.h"
++#include "../gui.h"
++#include "../company_gui.h"
++#include "../vehicle_gui.h"
++#include "../smallmap_gui.h"
++#include "../graph_gui.h"
++#include "../company_func.h"
++#include "../fios.h"
++#include "../vehicle_base.h"
++#include "../station_base.h"
++#include "../company_base.h"
++#include "../industry.h"
++#include "../date_func.h"
++#include "../saveload/saveload.h"
++#include <cstdlib>
++#include <cstdio>
++
++/* SCOUT: measuring hooks, PC only. Not port code. */
++void ScoutFullRedraw() __attribute__((noinline));
++void ScoutGameLoop() __attribute__((noinline));
++void ScoutUsualFrame() __attribute__((noinline));
++void ScoutFullRedraw()
++{
++	MarkWholeScreenDirty();
++	UpdateWindows();
++}
++void ScoutGameLoop() { GameLoop(); }
++void ScoutUsualFrame() { InputLoop(); UpdateWindows(); }
++static void ScoutShot(const char *name)
++{
++	FILE *f = fopen(name, "wb");
++	if (f == NULL) return;
++	fprintf(f, "P6\n%d %d\n255\n", _screen.width, _screen.height);
++	const byte *px = (const byte *)_screen.dst_ptr;
++	for (int i = 0; i < _screen.width * _screen.height; i++) {
++		const Colour &c = _cur_palette[px[i]];
++		fputc(c.r, f); fputc(c.g, f); fputc(c.b, f);
++	}
++	fclose(f);
++}
+ 
+ static FVideoDriver_Null iFVideoDriver_Null;
+ 
+@@ -25,6 +68,12 @@ const char *VideoDriver_Null::Start(const char * const *parm)
+ 	ScreenSizeChanged();
+ 
+ 	/* Do not render, nor blit */
++	if (const char *b = getenv("SCOUT_BLITTER")) {
++		BlitterFactoryBase::SelectBlitter(b);
++		_screen.dst_ptr = calloc((size_t)_screen.width * _screen.height, 4);
++		ScreenSizeChanged();
++		return NULL;
++	}
+ 	DEBUG(misc, 1, "Forcing blitter 'null'...");
+ 	BlitterFactoryBase::SelectBlitter("null");
+ 	return NULL;
+@@ -39,9 +88,45 @@ void VideoDriver_Null::MainLoop()
+ 	uint i;
+ 
+ 	for (i = 0; i < this->ticks; i++) {
+-		GameLoop();
+-		UpdateWindows();
++		ScoutGameLoop();
++		if (getenv("SCOUT_NODRAW") == NULL) ScoutUsualFrame();
++	}
++	fprintf(stderr, "SCOUTSTAT year=%d companies=%d vehicles=%d stations=%d towns=%d industries=%d\n", (int)_cur_year,
++		(int)Company::GetNumItems(), (int)Vehicle::GetNumItems(), (int)BaseStation::GetNumItems(), (int)Town::GetNumItems(), (int)Industry::GetNumItems());
++	if (getenv("SCOUT_TOWN") != NULL) {
++		const Town *best = NULL;
++		const Town *t;
++		FOR_ALL_TOWNS(t) if (best == NULL || t->population > best->population) best = t;
++		if (best != NULL) ScrollMainWindowToTile(best->xy, true);
++		ScoutUsualFrame();
++	}
++	if (const char *w = getenv("SCOUT_WINDOWS")) {
++		switch (atoi(w)) {
++			case 1: ShowCompanyFinances(_local_company); break;
++			case 2: ShowBuildVehicleWindow(INVALID_TILE, VEH_TRAIN); break;
++			case 3: ShowGameOptions(); break;
++			case 4: ShowVehicleListWindow(_local_company, VEH_ROAD); break;
++			case 5: ShowTownDirectory(); break;
++			case 6: ShowSmallMap(); break;
++			case 7: ShowIndustryDirectory(); break;
++			case 8: ShowBuildIndustryWindow(); break;
++			case 9: ShowCompany(_local_company); break;
++			case 10: ShowOperatingProfitGraph(); break;
++			case 11: ShowCompanyStations(_local_company); break;
++			case 12: ShowSaveLoadDialog(SLD_SAVE_GAME); break;
++			case 13: ShowGenerateLandscape(); break;
++			default: break;
++		}
++		ScoutUsualFrame();
++		const Window *win;
++		FOR_ALL_WINDOWS_FROM_BACK(win) {
++			fprintf(stderr, "SCOUTWIN class=%d w=%d h=%d smallest=%ux%u left=%d top=%d\n", (int)win->window_class, win->width, win->height,
++				win->nested_root != NULL ? win->nested_root->smallest_x : 0, win->nested_root != NULL ? win->nested_root->smallest_y : 0, win->left, win->top);
++		}
+ 	}
++	if (const char *n = getenv("SCOUT_REDRAW")) for (int k = atoi(n); k > 0; k--) ScoutFullRedraw();
++	if (const char *n = getenv("SCOUT_SHOT")) ScoutShot(n);
++	if (const char *n = getenv("SCOUT_SAVE")) SaveOrLoad(n, SL_SAVE, NO_DIRECTORY, false);
+ }
+ 
+ bool VideoDriver_Null::ChangeResolution(int w, int h) { return false; }
