@@ -177,8 +177,7 @@ without it; CI checks that the release app does not hold the string `openttd-tes
 `/sd/apps/com.annejan.openttd` and a first start with no player folder both work on the badge, with a
 test build that writes in `/sd/openttd-test`. The slot found that changed settings were never kept on the
 card (the engine's rename of `openttd.cfg.new` over `openttd.cfg` fails on FAT); the fix (`__wrap_rename`
-in `tanmatsu_os.cpp`, removes the old file first) is built and runs on the PC, and is **not yet run on
-the badge**. Still not tested: the install by the launcher itself, and the release binary's first screen
+in `tanmatsu_os.cpp`, removes the old file first) is built, runs on the PC and passed on the badge in run 10. Still not tested: the install by the launcher itself, and the release binary's first screen
 by a person. The owner's `/sd/openttd` has an `openttd.cfg.new` from the old build; it is harmless and
 the next save of the settings replaces it.
 
@@ -311,6 +310,7 @@ claim is made only on a plain "claim: free".
 | 7 | 12:33 to 12:38 (after rct-port, on a plain "free") | debug build `fbf575f7a` without computer players, `script8.txt`: the input script through the app's input task, then a 1 kHz tone 1 s on and off, then button beeps | All steps ran; 79 s. Pictures and log in `host/badge/run7`. App deleted after. |
 | 8 | 14:28 to 14:42 (the coordinator's turn; 10 minutes and 4 more for the cleanup) | debug build with computer players (`host/up9`), `script9.txt`: the busy save, three scrolls, music, the test song, the 1 kHz tone; then the release build started once | The script ran to its end (121 s). The busy save started its seven AIs again, so the game's ticks were 39 to 81 ms and the scroll numbers do not show the game's speed. Release build: started, 30 s later the P4 was in the app's code (JTAG) and went to the launcher; the camera's picture was black, so its screen was not seen. App deleted after. Log in `host/badge/run8`. |
 | 9 | 2026-12-26 15:54 to 16:04 (the coordinator's slot for the store layout) | test build of `3cc71a3` with `GAME_FOLDER=/openttd-test` (`host/up-store`, 677,920 bytes, 11 pages); the 58 assets in `/sd/apps/com.annejan.openttd`; start 1 with no `/sd/openttd-test`, start 2 with an own `openttd.cfg` and a script | **The store layout works.** Start 1: "The game's data: /sd/apps/com.annejan.openttd", the engine loaded from there (2,332,592 bytes in 295 ms), OpenMSX found there, all four drivers loaded, the title at 28.9 to 30.6 fps, "music 3033" and "3534", PSRAM 19.5 MB free; the app made `/sd/openttd-test` with `openttd.cfg` (the 11 lines of the app), `save/`, `scenario/`, `volume.txt`. Start 2: the own settings were read (64x64 map), new game, `save/store1.sav` written, two pictures saved (201 and 187 colours: real pictures). The owner was at the badge and said "looked and sounded goog" (good); the coordinator reads that as about this test. **Found: the game never kept changed settings on the card**: the engine wrote `openttd.cfg.new` and its rename over `openttd.cfg` failed (FAT); the owner's `/sd/openttd` shows the same (`openttd.cfg` of 03:12, `openttd.cfg.new` of 14:40). Fixed after the slot (`__wrap_rename`), not yet run on the badge. Nothing in `/sd/openttd` was written. Tyrian (12 pages) was taken off AppFS for room, as the coordinator allowed; afterwards both test folders were removed, `host/up-rel` was put back (8 pages, 14 free), BadgeLink mode, claim released. Mistake of mine: three badgelink calls sent at once raced on the one USB link (mkdir timeouts); all 58 files arrived and were listed after. Files: `host/badge/run9/` |
+| 10 | 2026-12-26 16:27 to 16:36 (the settings check) | test build of `e69d9d7` in the test folders, the 58 assets; start 1 with an own `openttd.cfg` (`starting_year = 1977`) and a script that sets 1961, makes a game, saves `same` twice and quits; start 2 reads and quits | **Changed settings are kept.** After start 1 `openttd.cfg` has the game's 320 lines with `starting_year = 1961` and the own `map_x = 6`, and no `openttd.cfg.new`; after start 2 it is written again and still says 1961. `save/same.sav` (12,108 bytes) was saved twice without an error in the log. Afterwards: test folders removed, the release build of `e69d9d7` installed (507,888 bytes, 8 pages) with its `openttd.plg` in `/sd/openttd` (2,332,432 bytes); nothing else there changed. One call at a time. Files: `host/badge/run10/` |
 
 At 04:12 the coordinator set an order for the badge (rct, picodrive, rr, rct, then this port); run 5 was
 claimed at 04:09 on a plain "free" and released at 04:13.
@@ -702,3 +702,14 @@ with computer players 2,331,008 bytes in the file and 2,708,640 in memory (area 
   install, a loop of uploads) ran at the same time on the one USB link: the folder calls timed out with
   "Receive timed out" while the install ran. Nothing was lost here, but check the card after.
   Source: run 9. Badge: yes (2026-12-26). Belongs: tanmatsu `references/badgelink.md` or the MCP server's notes.
+- **Freedoom's GENMIDI bank counts notes an octave below MIDI; a player that makes the frequency from the
+  MIDI note must add 12, also to the fixed notes.** The player the bank was made for (Chocolate Doom's
+  `i_oplmusic.c`: index 64 + 32 x note into a curve whose first entry, 0x133 in block 0, is 14.56 Hz)
+  sounds note 0 at 16.35 Hz, which is MIDI 12. 0.1.0 went out an octave low: no level check, no "a song
+  plays" line and no listener without the tune in their head finds that. The check that does: render note
+  69 for all 128 programs and take the pitch by Fourier (before: 42 at 440 Hz, 59 at 220 Hz; after: 92 at
+  440 Hz; the rest are timbres where the detector takes a harmonic). Found by the Abuse port's worker by
+  reading this code after the same fault there.
+  Source: `components/openttd/port/app/ottd_midi.c` `voice_pitch()`; tanmatsu-doom's
+  `candidates/chocolate-doom/src/i_oplmusic.c:167,837`; the measurement in the changelog of 0.1.1.
+  Badge: no. Belongs: port-game `references/audio.md` (OPL music).

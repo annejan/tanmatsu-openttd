@@ -154,6 +154,10 @@ static void voice_pitch(int v) {
         }
         note += (int16_t)(ins[18] | ins[19] << 8);
     }
+    // The bank counts its notes an octave below MIDI: the player it was made
+    // for (DMX, and Chocolate Doom's i_oplmusic.c after it) sounds note 0 at
+    // 16.35 Hz, which is MIDI note 12. That holds for the fixed notes too.
+    note += 12;
     int pitch = note * 64 + (voice->channel == DRUMS ? 0 : channels[voice->channel].bend);
     pitch     = pitch < 0 ? 0 : pitch > 127 * 64 ? 127 * 64 : pitch;
     int      block = pitch / (12 * 64) - 1;
