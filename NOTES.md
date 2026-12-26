@@ -60,9 +60,8 @@ State on 2026-12-26, afternoon (task 3: "ready to publish after a test play"). C
    release ships the changed copy under those licences with a line on the change.
 7. **No AI script is in the package**: they are other people's works with their own licences. The README
    says where they come from. The game's own download window needs a network, which is not in the build.
-8. The port kit submodule points at `c2030ba` of `~/Projects/tanmatsu-port-kit`; check that this commit is
-   on GitHub before the repository is published. `metadata.json` names `github.com/annejan/tanmatsu-openttd`,
-   which does not exist yet.
+8. Closed: the port kit commit `c2030ba` is on GitHub (a clean clone fetched it). `metadata.json` names
+   `github.com/annejan/tanmatsu-openttd`, which is made at the release.
 9. **Start-up is 8 to 9 s and a new game or a load 7 to 13 s**, with a text on the panel and no progress.
 
 ### What is left on the badge
@@ -71,6 +70,69 @@ State on 2026-12-26, afternoon (task 3: "ready to publish after a test play"). C
    `scroll-*` lines (60 ticks in 1800 ms is full speed) and "ticks not drawn".
 2. The release build's first screen, by a person or with the camera uncovered.
 3. A start without `/sd/openttd/data` to see the message.
+
+## The release, prepared and not done
+
+Nothing is published: no repository on GitHub, no push, no tag, no pull request. The owner plays first and
+says so.
+
+**What the release is, against the installed test build (`host/up-rel`, built from `0288cae`).** The
+binaries of a release are built by GitHub Actions from the tagged commit, so they are never the same bytes
+as a local build: ESP-IDF puts `git describe` in the app, and the engine file carries the app's hash. In
+source, the release differs from the test build in 17 lines of three app files, and in nothing of the
+engine (`git diff 0288cae <tag> -- components main` shows them):
+
+- `ottd_app.c`: the engine is looked for in `/sd/apps/com.annejan.openttd/openttd.plg` first (where the
+  app repository installs it), then in `/sd/openttd/openttd.plg` as before;
+- the texts of two error screens (missing data, wrong engine file);
+- `ottd_tanmatsu.h`: the name of that path.
+
+The game's data in `openttd-card.zip` is byte for byte the folder that ran on the badge (OpenGFX, the small
+OpenSFX, OpenMSX, `english.lng`), plus licence texts and `CHANGED.txt` for OpenSFX. So the play test holds
+for the game; what it does not cover is an install from the app repository with the engine in
+`/sd/apps/...`. Test that once with the CI binary before the pull request (step 6).
+
+**Checked on 2026-12-26:**
+
+- A clean clone of the commit builds: `host/clean/src`, with OpenTTD and zlib from GitHub and port-kit
+  `c2030ba` from GitHub (so that commit is public), `make build RELEASE=1` as the CI file does.
+- The history: one author, no file over 200 KB, no game data (no `.grf`, `.cat`, `.mid`, `.sav`, `.plg`,
+  `.bin`), no session link, no e-mail address but the author's, no home path, no secret (the one hit for
+  "token" is `GH_TOKEN: ${{ github.token }}` in the CI file).
+- `tools/reuse-check.sh` passes. `check-metadata.sh` passes on the store folder's copy (in the port's own
+  `metadata/` it reports the asset `openttd.plg` as missing, which is expected).
+- The description has 244 characters and only the characters the validator allows.
+- The branch is `master`; the CI file runs on `main` and `master`.
+
+**The store folder** is `~/Projects/tanmatsu-openttd-store`: `com.annejan.openttd/` (metadata, icons,
+LICENSE, and from the local clean build `openttd.bin` and `openttd.plg`, to be replaced by the CI files),
+`pull-request.md` and `release-notes.md` with FILL IN marks, `openttd-card.zip` of the local build.
+
+**The commands, in order** (after the owner's word):
+
+```
+cd ~/Projects/tanmatsu-openttd
+# 1. Fill in the date of 0.1.0 in CHANGELOG.md and the test play in the store texts; commit.
+tools/reuse-check.sh && bash ~/Projects/tanmatsu-skills/skills/tanmatsu/scripts/check-metadata.sh metadata/metadata.json
+# 2. The repository (public) and the first push. The branch stays master, or: git branch -m main
+gh repo create annejan/tanmatsu-openttd --public --source . --remote origin \
+   --description "OpenTTD 1.0.5 for the Tanmatsu badge (ESP32-P4)"
+git push -u origin master
+gh run watch -R annejan/tanmatsu-openttd          # reuse and build must pass before the tag
+# 3. The tag makes the release with openttd-tanmatsu.bin, openttd.plg and openttd-card.zip.
+git tag -a v0.1.0 -m "OpenTTD for Tanmatsu 0.1.0" && git push origin refs/tags/v0.1.0
+gh run watch -R annejan/tanmatsu-openttd
+gh release edit v0.1.0 -R annejan/tanmatsu-openttd --notes-file ~/Projects/tanmatsu-openttd-store/release-notes.md
+# 4. The CI files into the store folder.
+cd ~/Projects/tanmatsu-openttd-store
+gh release download v0.1.0 -R annejan/tanmatsu-openttd -p openttd-tanmatsu.bin -O com.annejan.openttd/openttd.bin --clobber
+gh release download v0.1.0 -R annejan/tanmatsu-openttd -p openttd.plg -O com.annejan.openttd/openttd.plg --clobber
+gh release download v0.1.0 -R annejan/tanmatsu-openttd -p openttd-card.zip --clobber
+# 5. On the badge (a claim): the CI app by appfs_install, the CI openttd.plg to
+#    /sd/apps/com.annejan.openttd/openttd.plg, the zip's openttd folder on the card; start it once.
+# 6. The pull request: port-game skill, references/release.md, "Pull request to
+#    Nicolai-Electronics/app-repository", steps 2 to 8, with com.annejan.openttd/ and pull-request.md.
+```
 
 ## The licence record
 

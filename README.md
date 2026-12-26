@@ -21,7 +21,7 @@ uses the free sets OpenGFX, OpenSFX and OpenMSX: no file of the original game is
    `openttd.plg`, in `/apps/com.annejan.openttd` on the SD card.
 2. Download `openttd-card.zip` from the release on GitHub and unpack it on the SD card, so that the card
    has `/openttd/data`, `/openttd/gm` and `/openttd/lang`. It holds OpenTTD's own data files and the free
-   sets OpenGFX, OpenSFX and OpenMSX, 12 MB in all.
+   sets OpenGFX, OpenSFX and OpenMSX. When you update, keep your own `openttd.cfg`: the zip has a first one.
 3. Start OpenTTD. The first start takes about 10 seconds.
 
 The zip also has `openttd.plg`, for an app installed by hand (`make install`): the engine belongs to one
