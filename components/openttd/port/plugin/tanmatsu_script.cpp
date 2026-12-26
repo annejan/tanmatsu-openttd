@@ -27,6 +27,8 @@
 #include "console_func.h"
 #include "window_func.h"
 #include "core/alloc_func.hpp"
+#include "company_base.h"
+#include "vehicle_base.h"
 #include "ottd_host.h"
 #include "tanmatsu_script.h"
 
@@ -91,9 +93,9 @@ static void Stats(const char *label)
 	unsigned psram, block, internal;
 	ottd_host_memory(&psram, &block, &internal);
 	Log("script stats %s: %u ticks in %u ms; a tick: game %u us (longest %u), drawing %u us (longest %u); "
-		"free: PSRAM %u (block %u), internal %u; picture %dx%d",
+		"free: PSRAM %u (block %u), internal %u; picture %dx%d; %u companies, %u vehicles",
 		label, _ticks, ms, _tick_us / n, _tick_max, _draw_us / n, _draw_max, psram, block, internal,
-		_screen.width, _screen.height);
+		_screen.width, _screen.height, (uint)Company::GetNumItems(), (uint)Vehicle::GetNumItems());
 	_ticks = _tick_us = _draw_us = _tick_max = _draw_max = 0;
 	_stats_at = now;
 }

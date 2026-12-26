@@ -25,11 +25,16 @@ endif()
 
 # Code, data and .bss of the engine. link_plugin.py says the size and stops
 # when it does not fit.
-set(OTTD_PLUGIN_AREA_KB 2560 CACHE STRING "Size of the PSRAM area that holds the engine: code, data and .bss")
 # ON: the computer players (Squirrel, 0.43 MB of code, and megabytes of heap
 # for each of them).
 option(OTTD_AI "Build the AI" OFF)
-
+# Size of the PSRAM area that holds the engine: code, data and .bss.
+# link_plugin.py prints what the engine needs.
+if(OTTD_AI)
+    set(OTTD_PLUGIN_AREA_KB 3584)
+else()
+    set(OTTD_PLUGIN_AREA_KB 2560)
+endif()
 file(GLOB app_srcs CONFIGURE_DEPENDS port/app/*.c)
 idf_component_register(
     SRCS ${app_srcs}

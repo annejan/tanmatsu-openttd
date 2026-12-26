@@ -6,12 +6,19 @@
 # the app: host/pc/openttd-pc. For tests of the video driver and the test
 # script without a badge. One compiler job at a time; a second run compiles
 # only what is missing (remove host/pc/obj after a change of a header).
-# Usage: pc/build.sh        environment: CXX, CC, EXTRA (more compiler flags)
+# Usage: pc/build.sh        environment: CXX, CC, EXTRA (more compiler flags),
+# AI=1 (with the computer players, in host/pc-ai)
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 C=$ROOT/components/openttd
 UP=$C/OpenTTD
 OUT=$ROOT/host/pc
+AIARG=
+if [ "${AI:-0}" = 1 ]; then
+    OUT=$ROOT/host/pc-ai
+    AIARG=AI
+    EXTRA="${EXTRA:-} -DENABLE_AI -I$UP/src/3rdparty/squirrel/include -I$UP/src/script/api"
+fi
 GEN=$OUT/gen
 mkdir -p "$OUT/obj"
 "$C/tools/gen_engine.sh" "$UP" "$GEN"
@@ -20,7 +27,7 @@ FLAGS="-O1 -g -w -std=gnu++98 -fpermissive -fno-strict-aliasing -fno-strict-over
  -DGLOBAL_DATA_DIR=ottd_host_dir() -include $C/port/plugin/ottd_prefix.h -include $C/port/ottd_host.h
  -I$UP/src -I$GEN -I$C/port -I$C/port/plugin ${EXTRA:-}"
 {
-    python3 "$C/tools/engine_sources.py" "$UP" | grep -v '/blitter/32bpp'
+    python3 "$C/tools/engine_sources.py" "$UP" $AIARG | grep -v '/blitter/32bpp'
     echo "$GEN/rev.cpp"
     ls "$C"/port/plugin/*.cpp
 } > "$OUT/files.txt"

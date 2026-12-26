@@ -27,8 +27,16 @@ ifeq ($(RELEASE), 1)
 VARIANT := -release
 VARIANT_SDKCONFIG := ;sdkconfigs/release
 endif
+# AI=1: with the computer players (Squirrel), in a build folder of its own.
+AI ?= 0
+ifeq ($(AI), 1)
+AI_SUFFIX := -ai
+AI_OPTION := ON
+else
+AI_OPTION := OFF
+endif
 IDF_VERSION ?= v6.0.2
-BUILD ?= build/$(DEVICE)$(VARIANT)
+BUILD ?= build/$(DEVICE)$(VARIANT)$(AI_SUFFIX)
 SDKCONFIG_DEFAULTS ?= sdkconfigs/general;sdkconfigs/$(DEVICE)$(VARIANT_SDKCONFIG)
 SDKCONFIG ?= sdkconfig_$(DEVICE)$(VARIANT)
 
@@ -50,7 +58,7 @@ else
 $(error "This port runs on the Tanmatsu only: DEVICE=tanmatsu")
 endif
 
-IDF_PARAMS := -B $(BUILD) -DOTTD_RELEASE=$(RELEASE) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET)
+IDF_PARAMS := -B $(BUILD) -DOTTD_RELEASE=$(RELEASE) -DOTTD_AI=$(AI_OPTION) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET)
 
 export IDF_PATH
 export IDF_TOOLS_PATH
