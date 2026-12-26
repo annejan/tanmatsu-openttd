@@ -28,11 +28,11 @@ State on 2026-12-26, afternoon (task 3: "ready to publish after a test play"). C
    and now `tools/mklicense.sh`, `tools/reuse-check.sh` and `.github/workflows/build.yml` were written after
    tanmatsu-rct's files, which are GPL-3.0-or-later (the last three: MIT). Here they carry GPL-2.0-only.
    Both sets have one author, who can give them this licence: that needs the owner's word. Not decided.
-3. **The badge runs of the last build are not done.** At about 13:00 another port's install left the badge
-   without an answer on badgelink; it waits for a restart by hand. Run 7 (input, volume, the tone) was done
-   before that. Not run on the badge: the music, the tick that skips its picture, the limit of two computer
-   players, the screen for missing data, and the release build. "What is left on the badge" below has the
-   steps. The release build is not installed.
+3. **Run 8 did part of the badge work.** Music and the kept volume run; the first-time cost of scrolling
+   is measured. Not measured: the game's speed while scrolling with the skipped pictures (the save's seven
+   AIs made every tick late). Not seen: the release build's screen, the screen for missing data. No
+   OpenTTD app is installed; `/sd/openttd/openttd.plg` is the release build's (`host/up-rel`), and the
+   card has `gm/openmsx`. Install `host/up-rel/application.bin` for the test play.
 4. **A person must check** (the list for the test play):
    - the keys by hand: letters in a text field, Fn with the arrows as the pointer, the space bar's left and
      right key as mouse buttons, the volume keys;
@@ -58,17 +58,10 @@ State on 2026-12-26, afternoon (task 3: "ready to publish after a test play"). C
 
 ### What is left on the badge
 
-When the badge answers again, on a plain "free", in one slot of 10 minutes:
-
-1. Upload `host/up9/openttd.plg` to `/sd/openttd/openttd.plg`, `host/card/openttd/gm/openmsx/*` to
-   `/sd/openttd/gm/openmsx/` (make the folder first), `host/up/test.mid`, `host/up/script9.txt` as
-   `script.txt`, `host/up/autotest.txt`; install `host/up9/application.bin` (11 pages); start it.
-2. Read from the log: the three `scroll-*` stats lines (ticks in ms: 60 ticks in 1800 ms is full speed;
-   "ticks not drawn"), "music N" in the heartbeat, and listen with `badge_listen` after `test-song-start`
-   (988 Hz in the seconds 1, 3, 5 and 7).
-3. Delete the debug app; upload `host/up-rel/openttd.plg` and `host/card/openttd/openttd.cfg`; install
-   `host/up-rel/application.bin` (8 pages) and start it once, with no `script.txt` on the card; look at the
-   picture (`badge_look`) and leave it installed.
+1. The speed while scrolling: build `AI=0` debug, the busy save, `host/up/script9.txt`; read the three
+   `scroll-*` lines (60 ticks in 1800 ms is full speed) and "ticks not drawn".
+2. The release build's first screen, by a person or with the camera uncovered.
+3. A start without `/sd/openttd/data` to see the message.
 
 ## The licence record
 
@@ -173,6 +166,7 @@ claim is made only on a plain "claim: free".
 | 5 | 04:09 to 04:13 | app `3128cab43`: changed pixels by row, pictures at the normal pace in fast forward, `-S OpenSFX`, volume 50 | Ran. The microphone heard no difference (-62.5 dBFS before and during): sound is NOT proven. |
 | 6 | 04:27 to 04:33 (turn 5 of the coordinator's order) | the AI build (`AI=1`): app `aaef57830` (642,656 bytes, 10 pages), plugin 2,329,680 bytes; PathZilla 6, AdmiralAI 25, 8 libraries and the two `compat_*.nut` in `/sd/openttd/ai`; `script7.txt` | Ran to the time limit of 200 s (the script was not at its end: the last part, 4000 ticks of a two-AI game, was cut). App deleted, badge released, picodrive-port told. |
 | 7 | 12:33 to 12:38 (after rct-port, on a plain "free") | debug build `fbf575f7a` without computer players, `script8.txt`: the input script through the app's input task, then a 1 kHz tone 1 s on and off, then button beeps | All steps ran; 79 s. Pictures and log in `host/badge/run7`. App deleted after. |
+| 8 | 14:28 to 14:42 (the coordinator's turn; 10 minutes and 4 more for the cleanup) | debug build with computer players (`host/up9`), `script9.txt`: the busy save, three scrolls, music, the test song, the 1 kHz tone; then the release build started once | The script ran to its end (121 s). The busy save started its seven AIs again, so the game's ticks were 39 to 81 ms and the scroll numbers do not show the game's speed. Release build: started, 30 s later the P4 was in the app's code (JTAG) and went to the launcher; the camera's picture was black, so its screen was not seen. App deleted after. Log in `host/badge/run8`. |
 
 At 04:12 the coordinator set an order for the badge (rct, picodrive, rr, rct, then this port); run 5 was
 claimed at 04:09 on a plain "free" and released at 04:13.
@@ -264,6 +258,27 @@ Delete, the right-drag, the wheel, Fn F1 as F7, the Exit question by the power b
 host's microphone had 1000 Hz as the strongest frequency in the seconds 2, 4 and 6, and 113 to 691 Hz in
 the others; the level was the room's in all (-58 dBFS). So the speaker plays what the mixer gives; how
 loud is for a person.
+
+Run 8 (14:28 to 14:42), the build with computer players, music and the skipped pictures:
+
+- **Music runs on the badge.** The heartbeat has "music 2611" to "music 3984" in every line from the title
+  on, with 440,320 to 441,344 sound frames in each 10 s: the synthesizer on core 1 keeps up with the codec
+  while the game loads and plays. "Volume 55" at the start: the value of run 7 came back from `volume.txt`.
+- **The microphone did not prove it.** The room was louder than in run 7 (-50 to -28 dBFS, 594 Hz and
+  113 Hz the strongest). In the spectrum the test song's 988 Hz stands 4 to 6 times over its neighbours in
+  the seconds 2 and 4, and the tone's 1000 Hz 4 to 7 times in the seconds 7, 9, 12 and 14, which is the
+  on and off rhythm; in the other seconds both are at 1 to 3 times. Faint: a person must listen.
+- **Drawing while the view scrolls** (a tick's average over 62 ticks): the first time down 22.7 ms (longest
+  113), back up 11.3 ms, down again over the same ground 8.9 ms (longest 22). So more than half of the
+  21.9 ms of runs 4 and 5 was sprites read from the card the first time they are seen.
+- **The game's speed with the skipped pictures is not measured.** The busy save has seven AI companies and
+  this build starts them again: the load took 42 s and a tick's game part was 39 to 81 ms, so every tick
+  was late for another reason. The limit of two holds new games only. A measure needs the build without
+  computer players (`AI=0`) or a busy save without AI companies.
+- PSRAM free in play 12.4 MB, least 8.0 MB; internal 302 KB (the music's chip and code took 34 KB).
+- The release build (8 pages) was installed and started with no script on the card. After 30 s the P4 ran
+  the app's code and `badge_recover` sent it to the launcher. The camera gave a black picture: what it
+  showed is not known.
 
 Scrolling at 800x480, where the time goes (PC, callgrind, the busy save, 60 ticks):
 
@@ -486,3 +501,14 @@ with computer players 2,331,008 bytes in the file and 2,708,640 in memory (area 
   such a time, and stage every file of the next badge run in one folder with the steps written down, so
   that the run is ten minutes whenever the badge is back. Source: 13:00, this session. Badge: yes.
   Belongs: the tanmatsu skill, sharing the badge.
+- A busy save made with computer players is the wrong load test for a build that has them: the AIs start
+  again, the load takes 42 s and the game's tick alone is over the budget, so nothing about drawing or
+  pacing can be read from it. Keep one busy save whose companies are all human-made (or use the build
+  without AI) for speed runs. Source: run 8. Badge: yes. Belongs: testing.md.
+- A release build has no console and no time limit: with nobody at the badge it leaves only by
+  `badge_recover` with its own ELF (it worked: "cpu0 sent to bsp_device_restart_to_launcher"), and the
+  camera is the only eye. Check the camera's picture before the slot, not in it. Source: run 8. Badge: yes.
+  Belongs: testing.md, release builds as test builds.
+- Scrolling over new ground cost 22.7 ms of drawing a tick, the same ground again 8.9 ms: measure a scroll
+  three times (there, back, there) before taking its first number as the cost of drawing. Source: run 8.
+  Badge: yes. Belongs: performance.md.
