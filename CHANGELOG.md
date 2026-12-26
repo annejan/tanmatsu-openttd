@@ -1,10 +1,11 @@
 # Changelog
 
-## 0.1.1 (not released)
+## 0.1.1 (2026-12-26)
 
 - The music was an octave too low. The instrument bank (Freedoom's, in the format of Doom) counts its
   notes an octave below MIDI, and the player did not add that octave. Measured on the PC: note 69 (440 Hz)
-  sounded at 440 Hz for 42 of the 128 instruments and at 220 Hz for 59; now 92 sound at 440 Hz.
+  sounded at 440 Hz for 42 of the 128 instruments and at 220 Hz for 59; now 92 sound at 440 Hz. On the badge a microphone
+  heard one held note 69 at 440.0 Hz.
 
 ## 0.1.0 (2026-12-26)
 
