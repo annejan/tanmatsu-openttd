@@ -25,6 +25,7 @@
 #include "ottd_app.h"
 #include "ottd_host.h"
 #include "ottd_tanmatsu.h"
+#include "tpk_audio.h"
 #include "tpk_crashlog.h"
 #include "tpk_heartbeat.h"
 #include "tpk_profiler.h"
@@ -82,6 +83,44 @@ void ottd_host_frame_stats(unsigned n, unsigned t_us, unsigned d_us) {
     ticks   += n;
     tick_us += t_us;
     draw_us += d_us;
+}
+
+// ---- Sound ----
+
+static void (*audio_fill)(int16_t* samples, int frames);
+static volatile bool audio_on;
+static uint32_t      audio_frames;
+
+static void audio_cb(int16_t* samples, int frames) {
+    if (audio_on) {
+        audio_fill(samples, frames);
+        audio_frames += (uint32_t)frames;
+    } else {
+        memset(samples, 0, (size_t)frames * 4);
+    }
+}
+
+unsigned ottd_host_audio_rate(void) {
+    return TPK_AUDIO_SAMPLE_RATE;
+}
+
+bool ottd_host_audio_start(void (*fill)(int16_t* samples, int frames)) {
+    audio_fill = fill;
+    audio_on   = true;
+    if (tpk_audio_start(audio_cb) != ESP_OK) {
+        audio_on = false;
+        ESP_LOGW(TAG, "The sound did not start");
+        return false;
+    }
+    ESP_LOGI(TAG, "Sound at %d Hz", TPK_AUDIO_SAMPLE_RATE);
+    return true;
+}
+
+void ottd_host_audio_stop(void) {
+    if (audio_on) {
+        audio_on = false;
+        tpk_audio_stop();
+    }
 }
 
 // ---- The time limit of a run that nobody watches (debug builds) ----
@@ -195,6 +234,11 @@ static void heartbeat_extra(char* text, size_t size) {
     snprintf(text, size, "%u ticks, game %u us and drawing %u us a tick; %u pictures of %u rows, to the panel's colours %u us, wait %u us",
              (unsigned)ticks, (unsigned)(tick_us / n), (unsigned)(draw_us / n), (unsigned)v.pictures, (unsigned)(v.rows / p),
              (unsigned)(v.convert_us / p), (unsigned)(v.wait_us / p));
+    if (audio_on) {
+        const size_t used = strlen(text);
+        snprintf(text + used, size - used, "; %u sound frames", (unsigned)audio_frames);
+        audio_frames = 0;
+    }
     ticks = tick_us = draw_us = 0;
     tpk_sdlog_sync();
 }
@@ -288,6 +332,8 @@ void ottd_tanmatsu_quit(void) {
     if (game_task != NULL && game_task != xTaskGetCurrentTaskHandle()) {
         vTaskSuspend(game_task);
     }
+    // A restart while I2S plays can leave the badge on a light-blue screen.
+    ottd_host_audio_stop();
     ottd_video_stop();
     ottd_input_stop();
     if (badge_hid_deinit() == ESP_OK) {

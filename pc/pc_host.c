@@ -112,6 +112,18 @@ void ottd_host_frame_stats(unsigned ticks, unsigned tick_us, unsigned draw_us) {
     (void)draw_us;
 }
 
+unsigned ottd_host_audio_rate(void) {
+    return 0;
+}
+
+bool ottd_host_audio_start(void (*fill)(int16_t* samples, int frames)) {
+    (void)fill;
+    return false;
+}
+
+void ottd_host_audio_stop(void) {
+}
+
 int main(void) {
     return ottd_engine_main();
 }

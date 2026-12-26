@@ -119,9 +119,16 @@ extern "C" int ottd_engine_main(void)
 	snprintf(config, sizeof(config), "%s/openttd.cfg", dir);
 	snprintf(exe, sizeof(exe), "%s/openttd", dir);
 
+	/* Sound only with a set of sounds on the card: without one the amplifier
+	 * would be on for nothing. */
+	static char sfx[MAX_PATH];
+	struct stat sb;
+	snprintf(sfx, sizeof(sfx), "%s/data/opensfx/opensfx.cat", dir);
+	bool sound = stat(sfx, &sb) == 0 && ottd_host_audio_rate() != 0;
+
 	static char a_c[] = "-c", a_v[] = "-v", a_tan[] = "tanmatsu", a_s[] = "-s", a_m[] = "-m", a_null[] = "null",
 		a_b[] = "-b", a_8bpp[] = "8bpp-optimized", a_d[] = "-d", a_level[] = "misc=1,grf=1,driver=1,sl=1";
-	char *argv[] = { exe, a_c, config, a_v, a_tan, a_s, a_null, a_m, a_null, a_b, a_8bpp, a_d, a_level, NULL };
+	char *argv[] = { exe, a_c, config, a_v, a_tan, a_s, sound ? a_tan : a_null, a_m, a_null, a_b, a_8bpp, a_d, a_level, NULL };
 
 	SetRandomSeed((uint32)time(NULL) ^ (uint32)ottd_host_time_us());
 	return ttd_main(lengthof(argv) - 1, argv);

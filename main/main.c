@@ -30,9 +30,10 @@
 
 static const char TAG[] = "main";
 
-// The engine keeps up to 64 files of its sets open by number (fileio.cpp),
-// but closes the oldest when the system refuses one more.
-#define MAX_FILES 12
+// The engine keeps the files of its graphics sets open (fileio.cpp): 6 with
+// OpenGFX, more with NewGRF files. The log, a savegame and the settings come
+// on top.
+#define MAX_FILES 16
 
 // A debug build must not wait for a player who is not there: the badge would
 // stay out of reach of badgelink.

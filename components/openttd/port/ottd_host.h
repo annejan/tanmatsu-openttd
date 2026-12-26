@@ -64,6 +64,13 @@ bool ottd_host_shot(const char* name);
 // since the last call.
 void ottd_host_frame_stats(unsigned ticks, unsigned tick_us, unsigned draw_us);
 
+// Sound: the rate in Hz of the samples that the app asks for, 0 without
+// sound. `fill` makes `frames` stereo frames of 16 bits; the app calls it
+// from its audio task until ottd_host_audio_stop().
+unsigned ottd_host_audio_rate(void);
+bool     ottd_host_audio_start(void (*fill)(int16_t* samples, int frames));
+void     ottd_host_audio_stop(void);
+
 // The engine's entry (port/plugin/tanmatsu_os.cpp), named in the plugin's head.
 int ottd_engine_main(void);
 
