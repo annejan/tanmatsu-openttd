@@ -139,6 +139,21 @@ extern "C" int ottd_chdir(const char *path)
 	return 0;
 }
 
+/* ini.cpp writes the settings to openttd.cfg.new and renames that over
+ * openttd.cfg. On the card (FAT) a rename over an existing file fails, so the
+ * settings were never kept: the plugin's rename() is this one (--wrap), which
+ * removes the old file first. */
+extern "C" int __real_rename(const char *from, const char *to);
+
+extern "C" int __wrap_rename(const char *from, const char *to)
+{
+	if (__real_rename(from, to) == 0) return 0;
+	struct stat sb;
+	if (stat(from, &sb) != 0) return -1;
+	unlink(to);
+	return __real_rename(from, to);
+}
+
 /* A file of the game's data: in the folder that came with the app, or else in
  * the game's folder. */
 static bool DataFile(const char *name)

@@ -16,3 +16,5 @@ The first release.
 - Settings and saved games stay in `/sd/openttd`, which an update does not touch; the app makes the folder
   and the first `openttd.cfg` itself.
 - `openttd-card.zip` of the release is the same data for an install by hand.
+- Changed settings are kept: the card's file system does not rename over an existing file, which the
+  game's way of saving `openttd.cfg` needs.

@@ -17,6 +17,11 @@ local commits only, no remote.
 
 ## Open points for the owner
 
+**The owner at the store test, 2026-12-26 about 16:00.** During run 9 (the test build with the data in
+`/sd/apps/com.annejan.openttd`) the owner was at the badge and said "looked and sounded goog" (good). The
+coordinator reads it as about that test: a person's check of picture and sound for that build, the title
+and a short new game by script, not a game played by hand.
+
 **The owner's test play, 2026-12-26.** The owner played the installed release build (`host/up-rel`, built
 from `0288cae`, data in `/sd/openttd`) by hand and said: "OpenTTD plays, looks and sounds good". That is
 play, picture and sound by hand. They did not say whether they saved and loaded, used a USB mouse or the
@@ -168,20 +173,14 @@ that keeps settings and saved games in `/sd/openttd-test`: the first start with 
 on a card where `/sd/openttd` has the owner's games, which the test never touches. A release is built
 without it; CI checks that the release app does not hold the string `openttd-test`.
 
-**The badge slot for the store layout** (not done; claim with `sd_folders` `/sd/apps/com.annejan.openttd`
-and `/sd/openttd-test`; nothing in `/sd/openttd` is read, moved or removed):
-
-1. Upload the 58 assets of the store entry to `/sd/apps/com.annejan.openttd/` with their folders, and
-   `openttd.plg` of the test build in place of the entry's (the engine belongs to one build of the app).
-2. Install the test build by `appfs_install`, start it with no `/sd/openttd-test`: the log must say
-   "The game's data: /sd/apps/com.annejan.openttd", the title must show, `/sd/openttd-test/openttd.cfg`
-   must be there with 800,480, and the heartbeat must say "music".
-3. With a `script.txt`: a new game, a save, a picture; change one setting in `openttd.cfg`, start again,
-   and read the file back: the change is kept.
-4. Afterwards: remove `/sd/openttd-test` and `/sd/apps/com.annejan.openttd`, delete the app, so that the
-   owner's installed build is as it was. (The test build has the same slug as the owner's installed
-   build: installing it replaces that app. Put `host/up-rel` back at the end, with its `openttd.plg`
-   still in `/sd/openttd`.)
+**The badge slot for the store layout: done, run 9** (row 9 of the badge protocol). Data from
+`/sd/apps/com.annejan.openttd` and a first start with no player folder both work on the badge, with a
+test build that writes in `/sd/openttd-test`. The slot found that changed settings were never kept on the
+card (the engine's rename of `openttd.cfg.new` over `openttd.cfg` fails on FAT); the fix (`__wrap_rename`
+in `tanmatsu_os.cpp`, removes the old file first) is built and runs on the PC, and is **not yet run on
+the badge**. Still not tested: the install by the launcher itself, and the release binary's first screen
+by a person. The owner's `/sd/openttd` has an `openttd.cfg.new` from the old build; it is harmless and
+the next save of the settings replaces it.
 
 **The commands for the owner** (a worker may not make a public repository). After the owner's word, in
 `~/Projects/tanmatsu-openttd`, with the date of 0.1.0 filled in in `CHANGELOG.md` (done: 2026-12-26):
@@ -311,6 +310,7 @@ claim is made only on a plain "claim: free".
 | 6 | 04:27 to 04:33 (turn 5 of the coordinator's order) | the AI build (`AI=1`): app `aaef57830` (642,656 bytes, 10 pages), plugin 2,329,680 bytes; PathZilla 6, AdmiralAI 25, 8 libraries and the two `compat_*.nut` in `/sd/openttd/ai`; `script7.txt` | Ran to the time limit of 200 s (the script was not at its end: the last part, 4000 ticks of a two-AI game, was cut). App deleted, badge released, picodrive-port told. |
 | 7 | 12:33 to 12:38 (after rct-port, on a plain "free") | debug build `fbf575f7a` without computer players, `script8.txt`: the input script through the app's input task, then a 1 kHz tone 1 s on and off, then button beeps | All steps ran; 79 s. Pictures and log in `host/badge/run7`. App deleted after. |
 | 8 | 14:28 to 14:42 (the coordinator's turn; 10 minutes and 4 more for the cleanup) | debug build with computer players (`host/up9`), `script9.txt`: the busy save, three scrolls, music, the test song, the 1 kHz tone; then the release build started once | The script ran to its end (121 s). The busy save started its seven AIs again, so the game's ticks were 39 to 81 ms and the scroll numbers do not show the game's speed. Release build: started, 30 s later the P4 was in the app's code (JTAG) and went to the launcher; the camera's picture was black, so its screen was not seen. App deleted after. Log in `host/badge/run8`. |
+| 9 | 2026-12-26 15:54 to 16:04 (the coordinator's slot for the store layout) | test build of `3cc71a3` with `GAME_FOLDER=/openttd-test` (`host/up-store`, 677,920 bytes, 11 pages); the 58 assets in `/sd/apps/com.annejan.openttd`; start 1 with no `/sd/openttd-test`, start 2 with an own `openttd.cfg` and a script | **The store layout works.** Start 1: "The game's data: /sd/apps/com.annejan.openttd", the engine loaded from there (2,332,592 bytes in 295 ms), OpenMSX found there, all four drivers loaded, the title at 28.9 to 30.6 fps, "music 3033" and "3534", PSRAM 19.5 MB free; the app made `/sd/openttd-test` with `openttd.cfg` (the 11 lines of the app), `save/`, `scenario/`, `volume.txt`. Start 2: the own settings were read (64x64 map), new game, `save/store1.sav` written, two pictures saved (201 and 187 colours: real pictures). The owner was at the badge and said "looked and sounded goog" (good); the coordinator reads that as about this test. **Found: the game never kept changed settings on the card**: the engine wrote `openttd.cfg.new` and its rename over `openttd.cfg` failed (FAT); the owner's `/sd/openttd` shows the same (`openttd.cfg` of 03:12, `openttd.cfg.new` of 14:40). Fixed after the slot (`__wrap_rename`), not yet run on the badge. Nothing in `/sd/openttd` was written. Tyrian (12 pages) was taken off AppFS for room, as the coordinator allowed; afterwards both test folders were removed, `host/up-rel` was put back (8 pages, 14 free), BadgeLink mode, claim released. Mistake of mine: three badgelink calls sent at once raced on the one USB link (mkdir timeouts); all 58 files arrived and were listed after. Files: `host/badge/run9/` |
 
 At 04:12 the coordinator set an order for the badge (rct, picodrive, rr, rct, then this port); run 5 was
 claimed at 04:09 on a plain "free" and released at 04:13.
@@ -682,3 +682,23 @@ with computer players 2,331,008 bytes in the file and 2,708,640 in memory (area 
   (CC BY-SA 3.0) asks for the authors and the licence with every copy and a note on a changed copy.
   Source: the sets' `license.txt` and `readme.txt`; `tools/make-release-card.sh` (`SOURCES.txt`).
   Badge: no. Belongs: port-game `references/release.md`.
+- **FAT does not rename over an existing file, and an engine that saves its settings by "write a new file,
+  rename it over the old one" then never saves them, without any error.** OpenTTD's `ini.cpp` writes
+  `openttd.cfg.new` and calls `rename()` without looking at the result; on the card the old file stayed
+  for a whole day of tests, and no test saw it because every test wrote its own settings file first. Wrap
+  `rename()` for the engine (`--wrap=rename`: when it fails and the source exists, remove the target and
+  rename again), and test "change a setting, start again, is it kept" on the badge, not on the PC, where
+  the rename works.
+  Source: run 9 (`host/badge/run9/openttd.cfg.new` beside the unchanged `openttd.cfg`; the owner's folder
+  had the same pair, 03:12 and 14:40); `components/openttd/port/plugin/tanmatsu_os.cpp` `__wrap_rename`.
+  Badge: yes for the fault (2026-12-26), no for the fix. Belongs: port-game `references/storage-memory.md`
+  (SD card), `references/debugging.md` symptom table.
+- **A test folder as a build option lets a first start be tested on the owner's card.**
+  `GAME_FOLDER=/openttd-test` gave run 9 an absent player folder while `/sd/openttd` held the owner's
+  games; the release build has no such option (CI greps for the name).
+  Source: `Makefile`, `ottd_tanmatsu.h`, run 9. Badge: yes (2026-12-26). Belongs: port-game
+  `references/playtest.md`.
+- **Badgelink calls must go one after another.** Three tool calls in one step (an AppFS delete, an
+  install, a loop of uploads) ran at the same time on the one USB link: the folder calls timed out with
+  "Receive timed out" while the install ran. Nothing was lost here, but check the card after.
+  Source: run 9. Badge: yes (2026-12-26). Belongs: tanmatsu `references/badgelink.md` or the MCP server's notes.
