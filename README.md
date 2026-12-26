@@ -93,7 +93,7 @@ the start.
 
 ## How it works
 
-The app is small (11 AppFS pages). It loads the engine, `openttd.plg` (2.3 MB), from the SD card into PSRAM
+The app is small (8 AppFS pages). It loads the engine, `openttd.plg` (2.3 MB), from the SD card into PSRAM
 and runs it there. The engine is the unchanged OpenTTD source of the tag `1.0.5` with five files of this
 port: a video driver, a sound driver, a music driver, the operating system's side, and a test script. The
 app has the screen, the keys, the mouse, the sound output and the music synthesizer: a MIDI player of this

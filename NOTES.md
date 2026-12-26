@@ -17,46 +17,58 @@ local commits only, no remote.
 
 ## Open points for the owner
 
-1. **The licence, before any release.** See "The licence record" below. Nothing was decided.
-2. **The port's own files carry `GPL-2.0-only`** (the engine's licence), and several of them follow files of
-   tanmatsu-rct that are `GPL-3.0-or-later`: the plugin loader and its link tools (`components/openttd/plugin/`,
-   `port/app/ottd_plugin.c`), the input task (`port/app/ottd_input.c`), the game task (`port/app/ottd_app.c`)
-   and `main/main.c`. They were written again for this port, but after reading those files, and the method
-   and some lines are the same. Both sets have one author, so the author can give them this licence: that
-   needs the owner's word. `ottd_screen.c` was copied (it is `GPL-2.0-or-later`), `usb_mouse.c` and its header
-   too (MIT), `ottd_font.h` too (CC0).
-3. **The computer players: a build option, off by default.** `make build AI=1` gives a build with them; it
-   ran on the badge (run 6). Two AIs in a new 128x128 game cost about 1.5 MB and the game stays fast; seven
-   AIs in a 256x256 game of ten years leave 8 MB at the worst moment and take the game to a third of its
-   speed, with a load of 49 s. There is no limit on an AI's memory in 1.0.5. To decide: ship with the AI
-   and `max_no_competitors` at 1 or 2, or without. The AI scripts are other people's works with their own
-   licences (PathZilla, AdmiralAI: from the game's content service); none is in this repository.
-4. **Sound is written and not proven; no music.** The sound driver runs on the badge (44,100 frames a second
-   go to the codec), and both on the PC and on the badge (run 6: loudest sample up to 10364 of 32767) the mixer
-   gives samples for the button beep and the vehicles. The host's
-   microphone heard no difference in run 5, at volume 50: a person must listen. The volume is fixed at 30 in
-   `ottd_app.c`; the volume keys are not handled. The sound set on the card is a copy of OpenSFX 1.0.3 at
-   11025 Hz and 8 bits (`tools/make-sfx.py`, 1.7 MB in place of 13 MB, because 1.0.5 reads a sound from the
-   card each time it plays): OpenSFX 1.0.3 says CC BY-SA 3.0 (its `.obs` also names GPLv2 and CDDL 1.1 for
-   parts; `readme.txt` has the list), so a release must ship the changed copy under that licence with a line
-   on the change, or ship the original 13 MB. OpenMSX is GPL-2.0 and is MIDI, which needs a synthesizer that
-   the engine does not have: the set NoMusic is on the card.
-5. **The engine is a plugin on the card** because AppFS had 15 pages free and the whole game as one app needs
-   about 36. With room in AppFS it could be one ordinary app (a CMake change, no code change).
-6. The port kit submodule points at `c2030ba` of `~/Projects/tanmatsu-port-kit`; check that this commit is
-   on GitHub before the repository is published.
-7. **Keys, the pointer by keys and the USB mouse are not proven on the badge.** Nobody was at the badge: the
-   script gave clicks and scancodes inside the engine, which does not pass the app's input task. The log of
-   run 1 shows that the USB mouse was found ("Mouse layout: report id 1, 5 buttons").
-8. **800x480 is the size in `openttd.cfg`.** Both sizes are in the game's own list (Game Options). At
-   400x240 the toolbar loses buttons and the windows of 1.0.5 that are wider than 400 do not fit; at 800x480
-   everything fits and only scrolling in a busy game is below full speed. To decide by eye.
-9. **The text rows of some windows touch** (the finances window in `host/badge/run3/busy.png`): the letters
-   of OpenGFX 0.4.7 are taller than the 10 pixels a row that 1.0.5 gives them. The PC reference build shows
-   the same. An older OpenGFX of 2010 may fit; not tried.
-10. **Start-up is 8 to 9 s and a new game or a load 7 to 13 s**, with the start screen's text on the panel
-   and no progress. 40% of the start was waiting for the card.
-11. A release build (`RELEASE=1`) has not been made or run; all runs were the debug build with a time limit.
+State on 2026-12-26, afternoon (task 3: "ready to publish after a test play"). Commit `0288cae` and later.
+
+1. **The licence of the whole, before any release.** OpenTTD is GPL-2.0-only; the app links it with ESP-IDF,
+   which is Apache-2.0, and the FSF and the Apache Software Foundation both say that these two do not go
+   together (GPL-3.0 and Apache-2.0 do). Other ESP32 projects publish GPL-2.0 code this way without a
+   statement. "The licence record" below has the facts and three ways out. Not decided.
+2. **The licence of the files that follow tanmatsu-rct.** The plugin loader and its link tools
+   (`components/openttd/plugin/`, `port/app/ottd_plugin.c`), the input task, the game task, `main/main.c`,
+   and now `tools/mklicense.sh`, `tools/reuse-check.sh` and `.github/workflows/build.yml` were written after
+   tanmatsu-rct's files, which are GPL-3.0-or-later (the last three: MIT). Here they carry GPL-2.0-only.
+   Both sets have one author, who can give them this licence: that needs the owner's word. Not decided.
+3. **The badge runs of the last build are not done.** At about 13:00 another port's install left the badge
+   without an answer on badgelink; it waits for a restart by hand. Run 7 (input, volume, the tone) was done
+   before that. Not run on the badge: the music, the tick that skips its picture, the limit of two computer
+   players, the screen for missing data, and the release build. "What is left on the badge" below has the
+   steps. The release build is not installed.
+4. **A person must check** (the list for the test play):
+   - the keys by hand: letters in a text field, Fn with the arrows as the pointer, the space bar's left and
+     right key as mouse buttons, the volume keys;
+   - a USB mouse: right-drag scrolls, the wheel zooms;
+   - the sound of the effects and of the music, and their balance (the music window has both sliders);
+   - whether the FM sound of the music is pleasant: `host/pc/midi2wav 22050 out.wav <song.mid>` writes on
+     the PC what the badge plays;
+   - scrolling at 800x480 in a busy game: the game keeps its speed, the picture moves in fewer steps;
+   - the rows of text that stand close (the finances window);
+   - a game with one or two computer players.
+5. **The text rows of some windows touch.** OpenGFX 0.2.4, 0.3.2 and 0.4.7 give the same picture on the PC
+   (`host/pc/runfont`): it is the font of the set in the 10 pixels a row of 1.0.5, not the set's version.
+   The cure would be a TrueType font (FreeType, not in the build) or a change of the engine. Left as it is.
+6. **The sounds on the card are a changed copy of OpenSFX 1.0.3** (11025 Hz, 8 bits, `tools/make-sfx.py`:
+   1.7 MB in place of 13 MB). OpenSFX is CC BY-SA 3.0 with parts under GPL-2.0-or-later and CDDL 1.1: a
+   release ships the changed copy under those licences with a line on the change.
+7. **No AI script is in the package**: they are other people's works with their own licences. The README
+   says where they come from. The game's own download window needs a network, which is not in the build.
+8. The port kit submodule points at `c2030ba` of `~/Projects/tanmatsu-port-kit`; check that this commit is
+   on GitHub before the repository is published. `metadata.json` names `github.com/annejan/tanmatsu-openttd`,
+   which does not exist yet.
+9. **Start-up is 8 to 9 s and a new game or a load 7 to 13 s**, with a text on the panel and no progress.
+
+### What is left on the badge
+
+When the badge answers again, on a plain "free", in one slot of 10 minutes:
+
+1. Upload `host/up9/openttd.plg` to `/sd/openttd/openttd.plg`, `host/card/openttd/gm/openmsx/*` to
+   `/sd/openttd/gm/openmsx/` (make the folder first), `host/up/test.mid`, `host/up/script9.txt` as
+   `script.txt`, `host/up/autotest.txt`; install `host/up9/application.bin` (11 pages); start it.
+2. Read from the log: the three `scroll-*` stats lines (ticks in ms: 60 ticks in 1800 ms is full speed;
+   "ticks not drawn"), "music N" in the heartbeat, and listen with `badge_listen` after `test-song-start`
+   (988 Hz in the seconds 1, 3, 5 and 7).
+3. Delete the debug app; upload `host/up-rel/openttd.plg` and `host/card/openttd/openttd.cfg`; install
+   `host/up-rel/application.bin` (8 pages) and start it once, with no `script.txt` on the card; look at the
+   picture (`badge_look`) and leave it installed.
 
 ## The licence record
 
@@ -116,6 +128,25 @@ Facts only; the decision is the owner's.
 - **Keys** as tanmatsu-rct: Fn with arrows moves the pointer, the three keys below the space bar are the
   mouse buttons (the middle one does nothing), Fn F1..F6 is F7..F12, Tab held is fast forward, the power
   button is the game's Exit, twice leaves at once.
+- **Input is one map for the badge and the PC** (`port/app/ottd_input_map.c`): the badge's events
+  (`bsp_input_event_t`) and USB mouse reports become the engine's events in pure functions. The script's
+  `bsp` lines feed them in: on the badge through `bsp_input_inject_event()`, so they pass the app's input
+  task; on the PC through the same map. The space bar's three keys share scancode 0x39, so the scancode is
+  ignored: left and right are the mouse buttons, the middle one is Space. Fn with Backspace is Delete.
+- **The volume** is the speaker's (`tpk_audio_set_volume`), default 50, steps of 5, kept in `volume.txt`,
+  written from the heartbeat and at the end, never on the input task.
+- **Music**: the port's own MIDI player (`port/app/ottd_midi.c`, 18 voices of two operators, GENMIDI
+  instruments) on the DOSBox OPL3 emulator (`components/dbopl`, GPL-2.0-or-later, the component of
+  tanmatsu-doom) with Freedoom 0.13.0's instrument bank (BSD-3-Clause). It runs on the audio task (core 1)
+  at 22050 Hz, each frame twice. libADLMIDI, which Descent and Duke use, was not taken: its core is
+  GPL-3.0-or-later, and the app is GPL-2.0-only. Crispy Doom's `i_oplmusic.c` (GPL-2.0-or-later) would fit
+  the licence but hangs on Doom's WAD and timer code.
+- **A late tick is not drawn.** The next tick is due 30 ms after the last was due. A tick that begins a
+  whole tick late skips drawing and showing, at most twice in a row; more than three ticks behind, the
+  clock starts again. Painting the view in two halves on both cores was looked at and not done: see the
+  numbers below.
+- **Computer players**: in the default build (`AI=0` leaves them out), `max_no_competitors` 0 in the first
+  settings, and the driver's loop holds the setting at 2 or less. The difficulty window still shows more.
 - **A test script in the engine's side** (`port/plugin/tanmatsu_script.cpp`): the same `script.txt` runs on
   the PC build (`pc/build.sh`, `pc/pc_host.c`) and on the badge, and uses the game's own console for new
   game, save and load.
@@ -141,6 +172,7 @@ claim is made only on a plain "claim: free".
 | 4 | 03:58 to 04:03 | app `a4da73cb5`: engine at `-O2`, file buffers at a multiple of 64, recolouring; a small OpenSFX on the card; `script4.txt` (script 3 and 6 s of button clicks) | Ran. No sound: the engine had taken NoSound (see the lessons). |
 | 5 | 04:09 to 04:13 | app `3128cab43`: changed pixels by row, pictures at the normal pace in fast forward, `-S OpenSFX`, volume 50 | Ran. The microphone heard no difference (-62.5 dBFS before and during): sound is NOT proven. |
 | 6 | 04:27 to 04:33 (turn 5 of the coordinator's order) | the AI build (`AI=1`): app `aaef57830` (642,656 bytes, 10 pages), plugin 2,329,680 bytes; PathZilla 6, AdmiralAI 25, 8 libraries and the two `compat_*.nut` in `/sd/openttd/ai`; `script7.txt` | Ran to the time limit of 200 s (the script was not at its end: the last part, 4000 ticks of a two-AI game, was cut). App deleted, badge released, picodrive-port told. |
+| 7 | 12:33 to 12:38 (after rct-port, on a plain "free") | debug build `fbf575f7a` without computer players, `script8.txt`: the input script through the app's input task, then a 1 kHz tone 1 s on and off, then button beeps | All steps ran; 79 s. Pictures and log in `host/badge/run7`. App deleted after. |
 
 At 04:12 the coordinator set an order for the badge (rct, picodrive, rr, rct, then this port); run 5 was
 claimed at 04:09 on a plain "free" and released at 04:13.
@@ -223,6 +255,48 @@ Numbers of run 6, the build with the computer players (engine 2.71 MB in a 3.58 
   tick in fast forward (about 100 ticks a second, 3 times normal speed).
 - Sound: the heartbeat's loudest sample was 0 at the title and 1826 to 10364 of 32767 in play, at 441,000
   frames in 10 s: the engine's mixer gives sound on the badge. Whether the speaker plays it, nobody heard.
+
+Run 7 (2026-12-26, 12:33 to 12:38), the input script on the badge (`tests/make-input-script.py`, debug
+build `fbf575f7a` without computer players): 16 pictures, the six fetched ones are the PC's pictures (the
+finances window by the left space key, the console's text with capitals, signs, Space, Backspace and
+Delete, the right-drag, the wheel, Fn F1 as F7, the Exit question by the power button). The log has
+"Volume 55", "Volume 60", "Volume 55" and `volume.txt` holds 55. A 1 kHz tone for 1 s on and 1 s off: the
+host's microphone had 1000 Hz as the strongest frequency in the seconds 2, 4 and 6, and 113 to 691 Hz in
+the others; the level was the room's in all (-58 dBFS). So the speaker plays what the mixer gives; how
+loud is for a person.
+
+Scrolling at 800x480, where the time goes (PC, callgrind, the busy save, 60 ticks):
+
+- At rest 1.6 M instructions a tick, scrolling down 3.3 M. Of the scrolling tick: the blitter's `Draw` 12%,
+  `Encode` 9% and `LoadSprite` 5% (sprites seen for the first time are read from the GRF and packed),
+  `memcpy` 5% (the engine moves the whole picture), `ViewportDoDraw` 3%. The second time over the same
+  ground `Encode` and `LoadSprite` are gone.
+- On the badge (run 4 and 5) a scrolling tick was 46 ms: game 11.7, drawing 21.9, changing the picture to
+  RGB565 10. The game's part is 7.8 ns for a PC instruction, the drawing 13 ns: drawing writes and moves
+  PSRAM, and reads sprites from the card the first time.
+- Two halves on two cores: not done. The view is drawn in two steps: the tiles put their sprites in lists
+  (`_vd`, one static record, with `_cur_ti` and the game's state), then the lists are blitted through
+  `_cur_dpi`, a global, and `GetSprite()`, which loads into and evicts from the sprite cache. None of it is
+  made for two threads, and all of it is in the unchanged engine (`viewport.cpp`, `gfx.cpp`,
+  `spritecache.cpp`). Only the blitting could be split, about half of the drawing's instructions, and it
+  writes PSRAM: the same kind of work as changing the picture to RGB565, which went from 12.6 ms on one
+  core to 10 ms on two. Expected gain 2 to 3 ms of 46, for a patch of three engine files.
+- Done instead: a late tick is not drawn. Expected on the badge: two ticks and one picture in about 55 ms,
+  so the game at full speed and 18 pictures a second while the view scrolls. **Not measured on the badge**
+  (the badge did not answer); on the PC nothing is late and no tick is skipped.
+
+Music on the PC (`host/pc/midi2wav`, chip at 22050 Hz): all 31 songs of OpenMSX 0.4.2 play to their end, 61
+to 247 s, 843 to 6094 notes; two songs need more than 18 voices at a time (`keep_on_rolling` 530 notes ended
+early, `tttheme2` 91). A minute of music costs 40 to 115 ms of one PC core; the same emulator in
+tanmatsu-doom cost 14 to 33% of core 1 at 44100 Hz on the badge, so about 7 to 17% is expected here. The
+loudest sample of a song is 5269 to 18304 of 32767; the mixer adds the music at 3/4. Single notes have the
+right pitch (piano 60: 261 Hz; a bend of two semitones: 219 to 246 Hz); the flute of the bank sounds an
+octave under its key. In the game on the PC a song starts at the title and in play ("music 3534"). **Not
+heard and not run on the badge.**
+
+Sizes of the last build: debug app 677,072 bytes (11 pages), release app 507,200 bytes (8 pages), engine
+with computer players 2,331,008 bytes in the file and 2,708,640 in memory (area 3,584 KB). The music added
+46 KB to the app (emulator in IRAM, bank 6.3 KB).
 
 ## Build list
 
@@ -374,3 +448,41 @@ Numbers of run 6, the build with the computer players (engine 2.71 MB in a 3.58 
   the change between the two is a link, not 240 compiles. A CMake `CACHE` variable for the plugin's area
   kept its old value when the default in the file changed; a plain `set()` that depends on the option does
   not. Source: `Makefile`, `components/openttd/CMakeLists.txt`. Badge: no. Belongs: build-traps.md.
+- A test that injects into the engine does not test the input: put the mapping from the badge's events to
+  the engine's in pure functions with no task and no queue, build that file for the PC with the BSP's real
+  `bsp/input.h` over three stub headers (`esp_err.h`, `freertos/FreeRTOS.h`, `freertos/queue.h`), and let
+  the test script feed it event lines. On the badge the same lines go through `bsp_input_inject_event()`,
+  so the input task, the queue and the engine's poll are all in the test. The 16 pictures of the badge were
+  the PC's. Source: `port/app/ottd_input_map.c`, `tests/make-input-script.py`, run 7. Badge: yes. Belongs:
+  testing.md, input.md.
+- The microphone finds a tone where it does not find a level: the room was -58 dBFS with and without the
+  badge's sound, but a 1 kHz triangle of a quarter of full scale, 1 s on and 1 s off, was the strongest
+  frequency in exactly the "on" seconds of `badge_listen`. A debug build's audio callback can add such a
+  tone on a script's word (20 lines). For music, a test song of one held note on six channels does the
+  same through the synthesizer. Source: run 7, `ottd_app.c` (`ottd_host_test_tone`),
+  `tests/make-music-test.py`. Badge: yes (the tone); the song is not run yet. Belongs: testing.md, audio.md.
+- MIDI music for a GPL-2.0-only engine: libADLMIDI's core is GPL-3.0-or-later and cannot go in. What fits:
+  the DOSBox OPL emulator alone (GPL-2.0-or-later, `components/dbopl` of tanmatsu-doom, with two
+  LGPL-2.1-or-later headers), Freedoom's GENMIDI bank (BSD-3-Clause, 6.3 KB, taken from the release's WAD by
+  a 20-line script), and a MIDI player of one's own on top (450 lines: tracks, tempo, 18 two-operator
+  voices, volume, pan, bend, pedal). Check single notes by FFT on the PC, and write a WAV tool so that a
+  person can hear the badge's music on the PC. Source: `port/app/ottd_midi.c`, `pc/midi2wav.c`,
+  `tools/make-genmidi.py`. Badge: no. Belongs: audio.md (a row in the MIDI table), licences.
+- When a tick is late because of drawing, skip the picture and not the tick: due times that advance by a
+  fixed step (not "now plus 30 ms"), and no drawing for a tick that begins a whole step late, at most twice
+  in a row. The game keeps its speed and the picture rate gives. Source: `tanmatsu_v.cpp`, `MainLoop`.
+  Badge: no (not measured yet). Belongs: performance.md.
+- Before painting on two cores, check whether the first split already scaled: here changing the picture to
+  RGB565 went from 12.6 to 10 ms on two cores, because both wait for PSRAM. An engine whose drawing goes
+  through globals (`_cur_dpi`, one sprite list, a sprite cache that evicts) and writes a PSRAM picture
+  gains little from a second core and costs a patch. Source: this port's runs 2 to 5 and the callgrind
+  profile. Badge: partly. Belongs: performance.md.
+- callgrind without its header file: start with `--instr-atstart=no`, let the test script print marks, and
+  let a shell loop that watches the log call `callgrind_control -i on` and `-i off`, `-d`, `-z` at the
+  marks. Leave a second of script after the last mark, or the last dump is lost in the exit. Source: this
+  session. Badge: no. Belongs: performance.md, PC profiling.
+- A call of the badge's MCP server can hang for its whole time-out (30 minutes here) when another
+  session's install leaves the badge without an answer. Keep PC work that does not need the badge for
+  such a time, and stage every file of the next badge run in one folder with the steps written down, so
+  that the run is ten minutes whenever the badge is back. Source: 13:00, this session. Badge: yes.
+  Belongs: the tanmatsu skill, sharing the badge.
