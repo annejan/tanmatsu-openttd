@@ -4,8 +4,7 @@ OpenTTD 1.0.5 (2010), the free transport game after Transport Tycoon Deluxe, on 
 (ESP32-P4): build railways, roads, harbours and airports, and carry passengers and cargo at a profit. It
 uses the free sets OpenGFX, OpenSFX and OpenMSX: no file of the original game is needed.
 
-Not published yet: this is a build for a test play. `NOTES.md` has the state and the numbers, `SCOUT.md`
-says why this old release was chosen.
+`NOTES.md` has the state and the numbers, `SCOUT.md` says why this old release was chosen.
 
 ## What you get
 
@@ -18,11 +17,15 @@ says why this old release was chosen.
 
 ## Install
 
-1. Install the app (the app repository, or `make install`).
-2. Copy the folder `openttd` of the release to the SD card, so that the card has `/openttd/openttd.plg`,
-   `/openttd/data`, `/openttd/gm` and `/openttd/lang`. `openttd.plg` is the game's engine: it belongs to
-   one build of the app, so replace it when you update the app.
+1. Install OpenTTD from the app repository on the badge. That also installs the game's engine,
+   `openttd.plg`, in `/apps/com.annejan.openttd` on the SD card.
+2. Download `openttd-card.zip` from the release on GitHub and unpack it on the SD card, so that the card
+   has `/openttd/data`, `/openttd/gm` and `/openttd/lang`. It holds OpenTTD's own data files and the free
+   sets OpenGFX, OpenSFX and OpenMSX, 12 MB in all.
 3. Start OpenTTD. The first start takes about 10 seconds.
+
+The zip also has `openttd.plg`, for an app installed by hand (`make install`): the engine belongs to one
+build of the app, and the app takes the one that the app repository installed first.
 
 Without the folder the app says which files are missing and returns to the launcher on a key.
 
@@ -76,7 +79,7 @@ The other keys are OpenTTD's own: letters in text fields, Enter, Esc, Ctrl and S
 
 | Path | What | From |
 |---|---|---|
-| `openttd.plg` | the engine, of the same build as the app | `build/tanmatsu-release/` |
+| `openttd.plg` | the engine, of the same build as the app (only for an app installed by hand) | `build/tanmatsu-release/` |
 | `data/openttdd.grf`, `openttdw.grf`, `opntitle.dat`, `no_sound.obs` | OpenTTD's own files | the submodule's `bin/data` |
 | `data/opengfx/` | the graphics set OpenGFX **0.4.7** (GPL-2.0) | https://cdn.openttd.org/opengfx-releases/0.4.7/ |
 | `data/opensfx/` | the sounds: OpenSFX 1.0.3 made smaller by `tools/make-sfx.py` | https://cdn.openttd.org/opensfx-releases/1.0.3/ |
@@ -86,8 +89,8 @@ The other keys are OpenTTD's own: letters in text fields, Enter, Esc, Ctrl and S
 | `ai/compat_0.7.nut`, `ai/compat_1.0.nut` | what every computer player needs | the submodule's `bin/ai` |
 | `openttd.cfg` | the settings | `tools/openttd.cfg` the first time |
 
-`tools/make-card.sh <unpacked OpenGFX> <build>/esp-idf/openttd/gen <out>/openttd [<unpacked OpenMSX>]` puts
-the folder together; `tools/make-sfx.py` makes `data/opensfx`. Without `data/opensfx` the game is silent;
+`tools/make-release-card.sh <build folder> openttd-card.zip` downloads the sets and makes the zip of a
+release; `tools/make-card.sh` and `tools/make-sfx.py` are its two steps. Without `data/opensfx` the game is silent;
 without `gm/openmsx` it has no music. OpenGFX 8.0 does not work with this version of the game: it stops at
 the start.
 
@@ -131,7 +134,10 @@ own events through the app's input code; `tests/make-music-test.py` writes a son
 
 OpenTTD is under the GNU General Public License, version 2 only, and so are this port's own files unless
 their first lines say otherwise. `LICENSE` lists every part with its licence, `LICENSES/` has the texts,
-and `metadata/LICENSE` is both together, for the package. One question is open and is the owner's to
-answer before a release: `NOTES.md`, "The licence record".
+and `metadata/LICENSE` is both together, for the package.
+
+The app links OpenTTD, which is GPL-2.0-only, with ESP-IDF, most of which is under the Apache License 2.0;
+the Free Software Foundation and the Apache Software Foundation both describe these two licences as not
+compatible with each other.
 
 This port is not made or endorsed by the OpenTTD team.

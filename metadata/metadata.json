@@ -1,6 +1,6 @@
 {
   "name": "OpenTTD",
-  "description": "OpenTTD 1.0.5 (2010), the free transport game after Transport Tycoon Deluxe: trains, lorries, ships and aircraft, with OpenGFX, OpenSFX and OpenMSX. Built-in keyboard or USB mouse, sound and music, up to two computer players. Installs to the SD card - copy the folder openttd of the release to the card, see the README.",
+  "description": "OpenTTD 1.0.5 - the free transport game after Transport Tycoon Deluxe - with OpenGFX and OpenSFX and OpenMSX music. Keyboard or USB mouse. Needs the folder openttd on the SD card - unpack openttd-card.zip of the GitHub release - see the README.",
   "repository_url": "https://github.com/annejan/tanmatsu-openttd",
   "categories": [
     "games"

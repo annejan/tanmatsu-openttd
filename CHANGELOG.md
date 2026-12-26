@@ -10,3 +10,5 @@ The first build for a test play.
   `volume.txt`.
 - Computer players: built in, none by default, at most two.
 - Save and load on the SD card.
+- The engine is a file on the SD card, `openttd.plg`, which the app repository installs with the app;
+  `openttd-card.zip` of the release is the game's folder for the card.

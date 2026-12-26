@@ -341,15 +341,22 @@ static void game_main(void* arg) {
     game_task = xTaskGetCurrentTaskHandle();
     tpk_heartbeat_watch_stack(game_task);
     if (!exists(OTTD_GAME_DIR "/data/openttdd.grf") || !exists(OTTD_GAME_DIR "/lang/english.lng")) {
-        fatal("The game's files are missing.\n\nCopy the folder openttd of this release to the SD card: it has the folders "
-              "data and lang, and the file openttd.plg.");
+        fatal("The game's files are missing.\n\nCopy the folder openttd of this release (openttd-card.zip) to the SD card: it "
+              "has the folders data, gm and lang.");
     }
     ESP_LOGI(TAG, "Loading the engine: PSRAM %u free (block %u), internal %u free",
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM),
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
     tpk_sdlog_flush();
     static char error[400];
-    if (!ottd_plugin_load(OTTD_PLUGIN, error, sizeof(error))) {
+    // The engine that came with the app from the app repository, or else
+    // the one in the game's folder (a build from source, a copy by hand). A
+    // file of another build is refused by its head; then the other is tried.
+    bool loaded = exists(OTTD_PLUGIN_STORE) && ottd_plugin_load(OTTD_PLUGIN_STORE, error, sizeof(error));
+    if (!loaded && (exists(OTTD_PLUGIN) || error[0] == '\0')) {
+        loaded = ottd_plugin_load(OTTD_PLUGIN, error, sizeof(error));
+    }
+    if (!loaded) {
         fatal(error);
     }
     ottd_screen_show("Starting...", "Power button: leave the game");

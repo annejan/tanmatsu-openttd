@@ -52,7 +52,7 @@ static const ottd_plugin_head_t* head(void) {
 
 static bool refuse(job_t* job, FILE* f, const char* why) {
     ESP_LOGE(TAG, "%s: %s", job->path, why);
-    snprintf(job->error, job->error_size, "%s:\n%s\n\nCopy openttd.plg of the same release as the app to the folder\n%s",
+    snprintf(job->error, job->error_size, "%s:\n%s\n\nInstall the app again from the app repository, or copy openttd.plg\nof the same release as the app to the folder\n%s",
              why, job->path, OTTD_FOLDER);
     if (f != NULL) {
         fclose(f);

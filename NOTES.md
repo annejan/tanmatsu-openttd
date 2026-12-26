@@ -19,10 +19,9 @@ local commits only, no remote.
 
 State on 2026-12-26, afternoon (task 3: "ready to publish after a test play"). Commit `0288cae` and later.
 
-1. **The licence of the whole, before any release** (the one open licence question)**.** OpenTTD is GPL-2.0-only; the app links it with ESP-IDF,
-   which is Apache-2.0, and the FSF and the Apache Software Foundation both say that these two do not go
-   together (GPL-3.0 and Apache-2.0 do). Other ESP32 projects publish GPL-2.0 code this way without a
-   statement. "The licence record" below has the facts and three ways out. Not decided.
+1. **Closed: the licence of the whole.** The owner's answer, 2026-12-26: OpenTTD may be released with one
+   plain sentence in the README about GPL-2.0-only beside ESP-IDF's Apache-2.0 parts, after their test
+   play. The sentence is in the README's "Licence" part; "The licence record" below keeps the facts.
 2. **Closed: the files that follow tanmatsu-rct keep GPL-2.0-only.** The owner's word, 2026-12-26: "engine
    license by default . . but MIT prefered", and "my own GPL files can always becode MIT (should be MIT
    when fitting)". So the owner's own files carry the engine's licence, as they stood; the files that were
