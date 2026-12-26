@@ -4,15 +4,19 @@ OpenTTD 1.0.5 (2010) on the Tanmatsu badge (ESP32-P4). Not published: a port in 
 `SCOUT.md` says why this release was chosen and what it costs.
 
 The app is small (10 AppFS pages). It loads the engine, `openttd.plg`, from the SD card into PSRAM and runs
-it there. The engine is the unchanged OpenTTD source of the tag `1.0.5` with three files of this port: a
-video driver, the operating system's side, and a test script.
+it there. The engine is the unchanged OpenTTD source of the tag `1.0.5` with four files of this port: a
+video driver, a sound driver, the operating system's side, and a test script.
+
+State on 2026-12-26: on the badge it starts, shows the title, makes a new game, loads a 256x256 game of ten
+years with 20 MB of PSRAM free, saves, and changes between the two sizes. That was proven by scripts and
+frame dumps with nobody at the badge: the keys, the mouse and the sound are not yet tried by a person.
 
 ## What is in and what is not
 
 - In: the game with the 8-bit blitter at 800x480 or at 400x240 doubled, save and load, the built-in
   keyboard, a USB mouse and keyboard.
-- Not in: network play, the computer players (AI), sound, music, PNG heightmaps and screenshots, TrueType
-  fonts.
+- In but not proven: sound effects, when the folder `data/opensfx` is on the card.
+- Not in: network play, the computer players (AI), music, PNG heightmaps and screenshots, TrueType fonts.
 
 ## The SD card
 
@@ -23,6 +27,7 @@ One folder, `/openttd`:
 | `openttd.plg` | the engine, of the same build as the app | `build/tanmatsu/` |
 | `data/openttdd.grf`, `openttdw.grf`, `opntitle.dat`, `no_sound.obs` | OpenTTD's own files | the submodule's `bin/data` |
 | `data/opengfx/` | the graphics set OpenGFX **0.4.7** (GPL-2.0) | https://cdn.openttd.org/opengfx-releases/0.4.7/ |
+| `data/opensfx/` (optional) | the sounds: OpenSFX 1.0.3 made smaller by `tools/make-sfx.py` | https://cdn.openttd.org/opensfx-releases/1.0.3/ |
 | `gm/no_music.obm` | the music set without music | the submodule's `bin/gm` |
 | `lang/english.lng` | the texts | made by the build |
 | `openttd.cfg` | the settings | `tools/openttd.cfg` the first time |

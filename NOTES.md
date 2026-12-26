@@ -29,7 +29,7 @@ local commits only, no remote.
    and in the scout seven AIs took 14 MB of heap with no limit. A game is then the player alone.
 4. **Sound is written and not proven; no music.** The sound driver runs on the badge (44,100 frames a second
    go to the codec) and on the PC the mixer gives samples for the button beep and the vehicles. The host's
-   microphone heard no difference in run 5, at volume 50: a person must listen. The volume is fixed at 50 in
+   microphone heard no difference in run 5, at volume 50: a person must listen. The volume is fixed at 30 in
    `ottd_app.c`; the volume keys are not handled. The sound set on the card is a copy of OpenSFX 1.0.3 at
    11025 Hz and 8 bits (`tools/make-sfx.py`, 1.7 MB in place of 13 MB, because 1.0.5 reads a sound from the
    card each time it plays): OpenSFX 1.0.3 says CC BY-SA 3.0 (its `.obs` also names GPLv2 and CDDL 1.1 for

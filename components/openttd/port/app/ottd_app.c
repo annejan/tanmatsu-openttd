@@ -121,7 +121,7 @@ bool ottd_host_audio_start(void (*fill)(int16_t* samples, int frames)) {
         return false;
     }
     // A fixed volume for now: the volume keys are not handled yet (NOTES.md).
-    tpk_audio_set_volume(50);
+    tpk_audio_set_volume(30);
     ESP_LOGI(TAG, "Sound at %d Hz, volume %d", TPK_AUDIO_SAMPLE_RATE, tpk_audio_get_volume());
     return true;
 }
