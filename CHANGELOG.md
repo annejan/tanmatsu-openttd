@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0 (not released)
+## 0.1.0 (2026-12-26)
 
-The first build for a test play.
+The first release.
 
 - OpenTTD 1.0.5 with the 8-bit blitter at 800x480, or at 400x240 doubled.
 - The built-in keyboard, the pointer by keys, a USB mouse with right-drag and wheel, a USB keyboard.

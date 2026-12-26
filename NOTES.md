@@ -184,7 +184,7 @@ and `/sd/openttd-test`; nothing in `/sd/openttd` is read, moved or removed):
    still in `/sd/openttd`.)
 
 **The commands for the owner** (a worker may not make a public repository). After the owner's word, in
-`~/Projects/tanmatsu-openttd`, with the date of 0.1.0 filled in in `CHANGELOG.md` and committed:
+`~/Projects/tanmatsu-openttd`, with the date of 0.1.0 filled in in `CHANGELOG.md` (done: 2026-12-26):
 
 ```
 # (a) the repository and the one branch

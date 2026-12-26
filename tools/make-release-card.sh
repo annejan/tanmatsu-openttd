@@ -74,6 +74,9 @@ TXT
 cat > "$CARD/SOURCES.txt" <<'TXT'
 What is in this folder, its licence, and where its source is.
 
+The source archives named below are attached to the releases of this port:
+https://github.com/annejan/tanmatsu-openttd/releases
+
 openttd.plg, data/openttdd.grf, data/openttdw.grf, data/opntitle.dat, data/no_sound.obs,
 gm/no_music.obm, lang/english.lng, ai/compat_0.7.nut, ai/compat_1.0.nut
     OpenTTD 1.0.5, GNU General Public License version 2. openttd.plg is the game's engine, built
