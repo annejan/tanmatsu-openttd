@@ -28,7 +28,8 @@ ESP-IDF.
 3. This port's own files (components/openttd/port, components/openttd/plugin,
    main, pc, tests, tools) are copyright (c) 2026 Anne Jan Brouwer, under the
    GNU General Public License, version 2 only, unless their first lines say
-   otherwise: usb_mouse.c and usb_mouse.h (MIT), ottd_font.h (CC0-1.0),
+   otherwise: usb_mouse.c, usb_mouse.h, tools/mklicense.sh,
+   tools/reuse-check.sh and the CI file (MIT), ottd_font.h (CC0-1.0),
    ottd_screen.c (GPL-2.0-or-later).
 
 4. The DOSBox OPL emulator (components/dbopl/dosbox) is copyright (C)

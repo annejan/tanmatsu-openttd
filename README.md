@@ -131,7 +131,7 @@ own events through the app's input code; `tests/make-music-test.py` writes a son
 
 OpenTTD is under the GNU General Public License, version 2 only, and so are this port's own files unless
 their first lines say otherwise. `LICENSE` lists every part with its licence, `LICENSES/` has the texts,
-and `metadata/LICENSE` is both together, for the package. Two questions are open and are the owner's to
+and `metadata/LICENSE` is both together, for the package. One question is open and is the owner's to
 answer before a release: `NOTES.md`, "The licence record".
 
 This port is not made or endorsed by the OpenTTD team.

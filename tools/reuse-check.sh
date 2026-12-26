@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: MIT
 #
 # `reuse lint` for this repository, with one exception. `reuse lint` skips
 # the submodules and does not know what the build gets from ESP-IDF, so a

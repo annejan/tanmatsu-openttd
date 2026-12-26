@@ -19,15 +19,25 @@ local commits only, no remote.
 
 State on 2026-12-26, afternoon (task 3: "ready to publish after a test play"). Commit `0288cae` and later.
 
-1. **The licence of the whole, before any release.** OpenTTD is GPL-2.0-only; the app links it with ESP-IDF,
+1. **The licence of the whole, before any release** (the one open licence question)**.** OpenTTD is GPL-2.0-only; the app links it with ESP-IDF,
    which is Apache-2.0, and the FSF and the Apache Software Foundation both say that these two do not go
    together (GPL-3.0 and Apache-2.0 do). Other ESP32 projects publish GPL-2.0 code this way without a
    statement. "The licence record" below has the facts and three ways out. Not decided.
-2. **The licence of the files that follow tanmatsu-rct.** The plugin loader and its link tools
-   (`components/openttd/plugin/`, `port/app/ottd_plugin.c`), the input task, the game task, `main/main.c`,
-   and now `tools/mklicense.sh`, `tools/reuse-check.sh` and `.github/workflows/build.yml` were written after
-   tanmatsu-rct's files, which are GPL-3.0-or-later (the last three: MIT). Here they carry GPL-2.0-only.
-   Both sets have one author, who can give them this licence: that needs the owner's word. Not decided.
+2. **Closed: the files that follow tanmatsu-rct keep GPL-2.0-only.** The owner's word, 2026-12-26: "engine
+   license by default . . but MIT prefered", and "my own GPL files can always becode MIT (should be MIT
+   when fitting)". So the owner's own files carry the engine's licence, as they stood; the files that were
+   MIT in tanmatsu-rct are MIT here too (`usb_mouse.c`, `usb_mouse.h`, `tools/mklicense.sh`,
+   `tools/reuse-check.sh`, `.github/workflows/build.yml`); `ottd_font.h` is CC0-1.0 and `ottd_screen.c`
+   GPL-2.0-or-later, as there. The check that this rests on: tanmatsu-rct has one author in its 36 commits,
+   and its counterpart files name only the owner in their headers. Every tracked file here was compared,
+   line by line (lines of 30 characters and more, comments and includes left out), with the OpenRCT2
+   submodule of tanmatsu-rct, with tanmatsu-rct's own port files and with OpenTTD 1.0.5: no file shares a
+   line with OpenRCT2. The lines shared with tanmatsu-rct's port files are the owner's own (`main.c` 29 of
+   37, `ottd_app.c` 57 of 138, `ottd_plugin.c` 15 of 49, `ottd_video.c` 25 of 101, the plugin tools 28 of
+   73, `ottd_input.c` 9 of 35). The engine's side shares 34 lines with OpenTTD, whose licence it has.
+   Nothing had to be rewritten. Not covered by a line comparison: `ottd_midi.c` was written with the
+   voice rules of Chocolate Doom's `i_oplmusic.c` (GPL-2.0-or-later) in mind, with no line copied; under
+   GPL-2.0-only that is in order either way.
 3. **Run 8 did part of the badge work.** Music and the kept volume run; the first-time cost of scrolling
    is measured. Not measured: the game's speed while scrolling with the skipped pictures (the save's seven
    AIs made every tick late). Not seen: the release build's screen, the screen for missing data. No
