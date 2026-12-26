@@ -9,6 +9,7 @@
 #define _GNU_SOURCE
 #include "ottd_host.h"
 #include "ottd_input_map.h"
+#include "ottd_music.h"
 
 #include <errno.h>
 #include <malloc.h>
@@ -93,8 +94,8 @@ static long audio_loud, audio_total;
 void ottd_host_log(const char* line) {
     fprintf(stderr, "%s\n", line);
     if (audio_total > 0 && strstr(line, "script") != NULL) {
-        fprintf(stderr, "pc: sound since the last line: loudest %d, %ld of %ld samples above 256\n", audio_peak,
-                audio_loud, audio_total);
+        fprintf(stderr, "pc: sound since the last line: loudest %d, %ld of %ld samples above 256, music %u%s\n",
+                audio_peak, audio_loud, audio_total, ottd_music_peak(), ottd_host_music_playing() ? " (a song plays)" : "");
         audio_peak = 0;
         audio_loud = audio_total = 0;
     }
@@ -120,6 +121,7 @@ void ottd_host_sleep_ms(unsigned ms) {
         static int16_t samples[4410 * 2];
         const int      frames = (int)ms * 44;
         audio_fill(samples, frames);
+        ottd_music_mix(samples, frames);
         for (int i = 0; i < frames * 2; i++) {
             const int v = samples[i] < 0 ? -samples[i] : samples[i];
             audio_peak  = v > audio_peak ? v : audio_peak;
@@ -201,6 +203,7 @@ unsigned ottd_host_audio_rate(void) {
 
 bool ottd_host_audio_start(void (*fill)(int16_t* samples, int frames)) {
     audio_fill = fill;
+    ottd_music_init(44100);
     return true;
 }
 

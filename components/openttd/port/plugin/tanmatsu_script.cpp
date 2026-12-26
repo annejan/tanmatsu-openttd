@@ -16,6 +16,7 @@
 //   bsp <event>          an event of the badge that goes through the app's input task:
 //                        scan <hex>, nav <space_l|space_m|space_r|vol_up|vol_down> <0|1>,
 //                        power, mouse <dx> <dy> <wheel> <buttons>
+//   music <file>         play this MIDI file of the game's folder through the music synthesizer
 //   tone <Hz>            a test tone over the game's sound; 0 ends it
 //   fast <0|1>           fast forward
 //   size <w> <h>         another size of the picture
@@ -138,6 +139,10 @@ static void Command(char *line)
 		_wait_ticks = 2;
 	} else if (strcmp(line, "bsp") == 0) {
 		if (!ottd_host_test_input(arg)) Log("script: bsp %s FAILED", arg);
+	} else if (strcmp(line, "music") == 0) {
+		char path[MAX_PATH];
+		snprintf(path, sizeof(path), "%s/%s", ottd_host_dir(), arg);
+		if (!ottd_host_music_play(path)) Log("script: music %s FAILED", arg);
 	} else if (strcmp(line, "tone") == 0) {
 		ottd_host_test_tone(a);
 	} else if (strcmp(line, "scancode") == 0) {

@@ -14,7 +14,7 @@
 # from the SD card into PSRAM and runs it there (port/app/ottd_plugin.c). The
 # app must keep every function that the engine calls: plugin_externs.rsp
 # lists them for the app's link.
-set(requires esp_timer esp_app_format esp_mm esp_psram esp_rom fatfs badge-bsp
+set(requires esp_timer esp_app_format esp_mm esp_psram esp_rom fatfs badge-bsp dbopl
     tpk_display tpk_audio tpk_sdlog tpk_crashlog tpk_badge_hid tpk_profiler tpk_heartbeat)
 
 # ESP-IDF reads this file twice; the first pass must make nothing.

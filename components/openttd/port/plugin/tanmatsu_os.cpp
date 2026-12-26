@@ -165,13 +165,19 @@ extern "C" int ottd_engine_main(void)
 	snprintf(sfx, sizeof(sfx), "%s/data/opensfx/opensfx.cat", dir);
 	bool sound = stat(sfx, &sb) == 0 && ottd_host_audio_rate() != 0;
 
+	/* Music only with sound, and with the songs on the card. */
+	static char msx[MAX_PATH];
+	snprintf(msx, sizeof(msx), "%s/gm/openmsx/openmsx.obm", dir);
+	bool music = sound && stat(msx, &sb) == 0;
+
 	static char a_c[] = "-c", a_v[] = "-v", a_tan[] = "tanmatsu", a_s[] = "-s", a_m[] = "-m", a_null[] = "null",
 		a_b[] = "-b", a_8bpp[] = "8bpp-optimized", a_d[] = "-d", a_level[] = "misc=1,grf=1,driver=1,sl=1";
 	/* The sounds set by name: of two sets without a missing file the engine
 	 * takes the first that it finds, and NoSound has no file to miss. */
 	static char a_S[] = "-S", a_sfx[] = "OpenSFX", a_nosound[] = "NoSound";
+	static char a_M[] = "-M", a_msx[] = "OpenMSX", a_nomusic[] = "NoMusic";
 	char *argv[] = { exe, a_c, config, a_v, a_tan, a_s, sound ? a_tan : a_null, a_S, sound ? a_sfx : a_nosound,
-			a_m, a_null, a_b, a_8bpp, a_d, a_level, NULL };
+			a_m, music ? a_tan : a_null, a_M, music ? a_msx : a_nomusic, a_b, a_8bpp, a_d, a_level, NULL };
 
 	SetRandomSeed((uint32)time(NULL) ^ (uint32)ottd_host_time_us());
 	return ttd_main(lengthof(argv) - 1, argv);

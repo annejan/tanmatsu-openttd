@@ -39,6 +39,12 @@ bool ottd_host_input(ottd_input_t* out);
 // real one. The lines are in port/app/ottd_input_map.h. False: not known, or
 // a release build.
 bool ottd_host_test_input(const char* line);
+// Music: a MIDI file of the music set through the app's synthesizer. False
+// when the file cannot be played. The volume is the engine's, 0 to 127.
+bool ottd_host_music_play(const char* path);
+void ottd_host_music_stop(void);
+bool ottd_host_music_playing(void);
+void ottd_host_music_volume(int volume);
 // For the test script: a tone of this frequency over the game's sound; 0 ends it.
 void ottd_host_test_tone(int hz);
 

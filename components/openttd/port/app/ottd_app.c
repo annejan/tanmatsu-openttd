@@ -24,6 +24,7 @@
 #include "freertos/task.h"
 #include "ottd_app.h"
 #include "ottd_host.h"
+#include "ottd_music.h"
 #include "ottd_tanmatsu.h"
 #include "tpk_audio.h"
 #include "tpk_crashlog.h"
@@ -169,6 +170,7 @@ static void audio_cb(int16_t* samples, int frames) {
             }
         }
 #endif
+        ottd_music_mix(samples, frames);
         audio_frames += (uint32_t)frames;
         // The loudest sample, for the heartbeat: tells a silent mixer from a silent speaker.
         int peak = audio_peak;
@@ -188,7 +190,10 @@ unsigned ottd_host_audio_rate(void) {
 
 bool ottd_host_audio_start(void (*fill)(int16_t* samples, int frames)) {
     audio_fill = fill;
-    audio_on   = true;
+    if (!ottd_music_init(TPK_AUDIO_SAMPLE_RATE)) {
+        ESP_LOGW(TAG, "No memory for the music");
+    }
+    audio_on = true;
     if (tpk_audio_start(audio_cb) != ESP_OK) {
         audio_on = false;
         ESP_LOGW(TAG, "The sound did not start");
@@ -321,7 +326,8 @@ static void heartbeat_extra(char* text, size_t size) {
              (unsigned)(v.convert_us / p), (unsigned)(v.wait_us / p));
     if (audio_on) {
         const size_t used = strlen(text);
-        snprintf(text + used, size - used, "; %u sound frames, loudest %d", (unsigned)audio_frames, audio_peak);
+        snprintf(text + used, size - used, "; %u sound frames, loudest %d, music %u", (unsigned)audio_frames, audio_peak,
+                 ottd_music_peak());
         audio_frames = 0;
         audio_peak   = 0;
     }
