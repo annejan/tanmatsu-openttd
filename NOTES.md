@@ -1,6 +1,8 @@
 # Notes: OpenTTD on the Tanmatsu
 
-A PC-only scout of 2026-12-25. The result is in `SCOUT.md`. No port exists yet.
+A PC-only scout of 2026-12-25 (result: `SCOUT.md`), and from 2026-12-26 the port of OpenTTD 1.0.5: an app
+of 10 AppFS pages that loads the engine, `openttd.plg`, from the SD card into PSRAM. Nothing is published:
+local commits only, no remote.
 
 ## The human's answers
 
@@ -9,7 +11,91 @@ A PC-only scout of 2026-12-25. The result is in `SCOUT.md`. No port exists yet.
   build"; the licence question (GPL-2.0-only against Apache-2.0 ESP-IDF and the GPL-3 sibling files) before
   any release; whether a USB mouse is acceptable as the pointer.
 
+- 2026-12-26, about 03:10, by way of the coordinator: "let's go on OpenTTD and Mega Drive etc". The owner
+  then went to sleep. The port was made with nobody at the badge; every decision below that the owner did
+  not make is listed under "Open points for the owner".
+
+## Open points for the owner
+
+1. **The licence, before any release.** See "The licence record" below. Nothing was decided.
+2. **The port's own files carry `GPL-2.0-only`** (the engine's licence), and several of them follow files of
+   tanmatsu-rct that are `GPL-3.0-or-later`: the plugin loader and its link tools (`components/openttd/plugin/`,
+   `port/app/ottd_plugin.c`), the input task (`port/app/ottd_input.c`), the game task (`port/app/ottd_app.c`)
+   and `main/main.c`. They were written again for this port, but after reading those files, and the method
+   and some lines are the same. Both sets have one author, so the author can give them this licence: that
+   needs the owner's word. `ottd_screen.c` was copied (it is `GPL-2.0-or-later`), `usb_mouse.c` and its header
+   too (MIT), `ottd_font.h` too (CC0).
+3. **The AI is left out** of this build (`OTTD_AI` in `components/openttd/CMakeLists.txt`): 0.43 MB of code,
+   and in the scout seven AIs took 14 MB of heap with no limit. A game is then the player alone.
+4. **No sound and no music yet**: the null drivers, the sets NoSound and NoMusic. OpenSFX 0.2.3 is under
+   Creative Commons Sampling Plus 1.0, not a free-software licence; OpenMSX is GPL-2.0 and is MIDI, which
+   needs a synthesizer that the engine does not have.
+5. **The engine is a plugin on the card** because AppFS had 15 pages free and the whole game as one app needs
+   about 36. With room in AppFS it could be one ordinary app (a CMake change, no code change).
+6. The port kit submodule points at `c2030ba` of `~/Projects/tanmatsu-port-kit`; check that this commit is
+   on GitHub before the repository is published.
+
+## The licence record
+
+Facts only; the decision is the owner's.
+
+- **OpenTTD 1.0.5 is GPL-2.0-only.** Every source file says "under the terms of the GNU General Public
+  License as published by the Free Software Foundation, version 2", with no "or any later version". Later
+  OpenTTD releases are the same.
+- **zlib** (in the plugin) is under the zlib licence, which goes with any GPL.
+- **The port kit** is MIT and BSD-2-Clause, badge-bsp is MIT: both go with GPL-2.0.
+- **ESP-IDF is Apache-2.0** (FreeRTOS in it is MIT, picolibc/newlib BSD-like, mbedTLS Apache-2.0 or
+  GPL-2.0-or-later by its own dual licence). The Apache Software Foundation's own page says: "the FSF has
+  never considered the Apache License to be compatible with GPL version 2", because of the patent
+  termination and indemnification terms; Apache-2.0 code can go into a GPLv3 work
+  (https://www.apache.org/licenses/GPL-compatibility.html, read 2026-12-26). The FSF's licence list says
+  the same; that page did not load tonight, so its wording is not quoted here.
+- So, read strictly, a binary that links GPL-2.0-only code with ESP-IDF's Apache-2.0 code cannot meet both
+  licences. GPL-2.0 section 3 has an exception for "anything that is normally distributed ... with the major
+  components (compiler, kernel, and so on) of the operating system on which the executable runs, unless
+  that component itself accompanies the executable". On a microcontroller the kernel and the C library are
+  linked into the app, so they do accompany it; whether the exception still covers them is a legal
+  question.
+- **What this port's layout changes.** `openttd.plg` holds OpenTTD, zlib and the port's engine-side files
+  only: no Apache-2.0 code. The app holds ESP-IDF, the BSP, the port kit and the port's app-side files: no
+  line of OpenTTD. But the plugin is linked against the app's addresses and runs in the app's address
+  space, which the FSF treats as one combined work. The split keeps the files apart; it does not settle
+  the question.
+- **What other ESP-IDF ports of GPL-2.0 programs do.** retro-go (ducalex/retro-go, firmware for ESP32
+  devices, built with ESP-IDF) states "Everything in this project is licensed under the GPLv2 license" with
+  two named exceptions, and says nothing about ESP-IDF's licence (its README, read 2026-12-26). From
+  memory, not checked tonight: Espressif's own esp32-doom (PrBoom, GPL-2.0-or-later) and the many Doom,
+  Quake and emulator ports publish GPL-2.0 code linked with ESP-IDF in the same way, without a statement;
+  code that is "or later" can be taken as GPL-3.0, where Apache-2.0 fits, and OpenTTD cannot. The owner's
+  own ports so far were GPL-3.0 or "or later" engines; PicoDrive (own licence) is the other exception.
+- **The ways out that exist**, for the owner to weigh: (a) publish as the other ESP32 GPL-2.0 projects do
+  and name the question in the README; (b) ask the OpenTTD team for a linking exception or their view
+  (OpenTTD is built for Android and with Apple's SDKs, which raises the same kind of question); (c) keep the
+  port unpublished.
+- **Game data**: OpenGFX is GPL-2.0 (`license.txt` in the set), OpenMSX GPL-2.0, OpenSFX 0.2.3 Creative
+  Commons Sampling Plus 1.0 (no advertising use, attribution). OpenTTD's own `openttdd.grf`,
+  `openttdw.grf`, `opntitle.dat` and `english.lng` are part of OpenTTD (GPL-2.0-only). No original
+  Transport Tycoon file is needed. Nothing of it is in git.
+
 ## Decisions
+
+- **The engine is unchanged**: `components/openttd/OpenTTD` is the tag `1.0.5`. What the port needs goes in
+  by the compiler's command line: forced headers (`port/plugin/ottd_prefix.h`), `getcwd` and `chdir`
+  replaced, `GLOBAL_DATA_DIR=ottd_host_dir()`, and for `debug.cpp` alone `fprintf` replaced, so its lines
+  reach the SD log. The source list is OpenTTD's own `source.list`, read by `tools/engine_sources.py`.
+- **A plugin in PSRAM** (tanmatsu-rct's method): app 624 KB (10 pages), engine on the card.
+- **One folder on the card**, `/sd/openttd`: `data/`, `lang/`, `gm/`, `openttd.cfg`, `save/`,
+  `openttd.plg`. The engine's search path is that folder alone (the working and binary directory are "/",
+  which the engine does not scan).
+- **The picture**: the engine draws 8 bits a pixel into one 800x480 buffer; the app turns only the rows that
+  changed into RGB565 (two pictures, so each keeps its own list of rows that are behind). 400x240 uses the
+  top left corner and `tpk_display_present_async_sized()`.
+- **Keys** as tanmatsu-rct: Fn with arrows moves the pointer, the three keys below the space bar are the
+  mouse buttons (the middle one does nothing), Fn F1..F6 is F7..F12, Tab held is fast forward, the power
+  button is the game's Exit, twice leaves at once.
+- **A test script in the engine's side** (`port/plugin/tanmatsu_script.cpp`): the same `script.txt` runs on
+  the PC build (`pc/build.sh`, `pc/pc_host.c`) and on the badge, and uses the game's own console for new
+  game, save and load.
 
 - Recommended version: tag `1.0.5`, unchanged, as a submodule. Reasons and numbers: `SCOUT.md`.
 - Game data for 1.0.5: OpenGFX 0.4.7 (or 0.3.3), OpenSFX 0.2.3 or 1.0.3, OpenMSX 0.3.1, from

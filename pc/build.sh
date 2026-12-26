@@ -1,0 +1,42 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# The engine's side of the port, built for this PC with pc_host.c in place of
+# the app: host/pc/openttd-pc. For tests of the video driver and the test
+# script without a badge. One compiler job at a time; a second run compiles
+# only what is missing (remove host/pc/obj after a change of a header).
+# Usage: pc/build.sh        environment: CXX, CC, EXTRA (more compiler flags)
+set -eu
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+C=$ROOT/components/openttd
+UP=$C/OpenTTD
+OUT=$ROOT/host/pc
+GEN=$OUT/gen
+mkdir -p "$OUT/obj"
+"$C/tools/gen_engine.sh" "$UP" "$GEN"
+FLAGS="-O1 -g -w -std=gnu++98 -fpermissive -fno-strict-aliasing -fno-strict-overflow -fno-lifetime-dse
+ -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -DUNIX -DNO_THREADS -DWITH_ZLIB -DNDEBUG
+ -DGLOBAL_DATA_DIR=ottd_host_dir() -include $C/port/plugin/ottd_prefix.h -include $C/port/ottd_host.h
+ -I$UP/src -I$GEN -I$C/port -I$C/port/plugin ${EXTRA:-}"
+{
+    python3 "$C/tools/engine_sources.py" "$UP" | grep -v '/blitter/32bpp'
+    echo "$GEN/rev.cpp"
+    ls "$C"/port/plugin/*.cpp
+} > "$OUT/files.txt"
+fail=0
+while read -r f; do
+    o=$OUT/obj/$(echo "${f#$ROOT/}" | tr '/' '_').o
+    [ -s "$o" ] && [ "$o" -nt "$f" ] && continue
+    extra=
+    case "$f" in */src/debug.cpp) extra="-include $C/port/plugin/ottd_debug_prefix.h" ;; esac
+    if ! ${CXX:-g++} $FLAGS $extra -c "$f" -o "$o"; then
+        echo "FAILED: $f"
+        rm -f "$o"
+        fail=1
+    fi
+done < "$OUT/files.txt"
+[ $fail = 0 ] || exit 1
+${CC:-gcc} -O1 -g -I"$C/port" -c "$ROOT/pc/pc_host.c" -o "$OUT/obj/pc_host.o"
+${CXX:-g++} "$OUT"/obj/*.o -lz -o "$OUT/openttd-pc"
+ls -la "$OUT/openttd-pc"

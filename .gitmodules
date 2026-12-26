@@ -1,0 +1,9 @@
+[submodule "components/openttd/OpenTTD"]
+	path = components/openttd/OpenTTD
+	url = https://github.com/OpenTTD/OpenTTD
+[submodule "components/openttd/zlib"]
+	path = components/openttd/zlib
+	url = https://github.com/madler/zlib
+[submodule "port-kit"]
+	path = port-kit
+	url = https://github.com/annejan/tanmatsu-port-kit
