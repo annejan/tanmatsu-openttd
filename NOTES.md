@@ -17,6 +17,12 @@ local commits only, no remote.
 
 ## Open points for the owner
 
+**The owner's test play, 2026-12-26.** The owner played the installed release build (`host/up-rel`, built
+from `0288cae`, data in `/sd/openttd`) by hand and said: "OpenTTD plays, looks and sounds good". That is
+play, picture and sound by hand. They did not say whether they saved and loaded, used a USB mouse or the
+pointer by keys: those stand as tested by script (runs 3, 5 and 7), not by a person. The build of the
+release differs from the one played ("The release, prepared and not done").
+
 State on 2026-12-26, afternoon (task 3: "ready to publish after a test play"). Commit `0288cae` and later.
 
 1. **Closed: the licence of the whole.** The owner's answer, 2026-12-26: OpenTTD may be released with one
@@ -145,31 +151,60 @@ and `license.txt` go along) and that a changed copy says so (`CHANGED.txt`). Whe
 that points to another site is enough for the app repository's own copy is the owner's call; the facts
 are these.
 
-**The commands, in order** (after the owner's word):
+**The public history, checked on 2026-12-26** (every commit, files and messages, without the
+OpenTTD submodule): no path in a home folder (`/home/`), no session link (`claude.ai/code`, `session_0`,
+`Claude-Session`), no scratch or download path, no name of the folder with BIOS files; one author and
+committer, the owner's public address. So one clean root commit is not needed for those. What the tree
+does say, in `NOTES.md` and `SCOUT.md` and so in any history: paths of sibling folders as `~/Projects/...`
+(this port, its store folder, the skills), the name `tanmatsu-rct` (a port without a public repository
+yet; two source files and the licence record name it as where code came from), and in the badge protocol
+the names of the other port sessions (descent, themehospital, rct, picodrive, rr). None is a secret; if
+the owner does not want other ports named before their release, the two lines of `NOTES.md` under "The badge protocol" that list them are the
+two to shorten, or the release is made as one root commit of a tree without `NOTES.md`'s badge protocol,
+with this history kept on a local branch `private/history`.
+
+**The test folder.** `make build GAME_FOLDER=/openttd-test` makes a test build (`build/tanmatsu-testfolder`)
+that keeps settings and saved games in `/sd/openttd-test`: the first start with no folder can be tested
+on a card where `/sd/openttd` has the owner's games, which the test never touches. A release is built
+without it; CI checks that the release app does not hold the string `openttd-test`.
+
+**The badge slot for the store layout** (not done; claim with `sd_folders` `/sd/apps/com.annejan.openttd`
+and `/sd/openttd-test`; nothing in `/sd/openttd` is read, moved or removed):
+
+1. Upload the 58 assets of the store entry to `/sd/apps/com.annejan.openttd/` with their folders, and
+   `openttd.plg` of the test build in place of the entry's (the engine belongs to one build of the app).
+2. Install the test build by `appfs_install`, start it with no `/sd/openttd-test`: the log must say
+   "The game's data: /sd/apps/com.annejan.openttd", the title must show, `/sd/openttd-test/openttd.cfg`
+   must be there with 800,480, and the heartbeat must say "music".
+3. With a `script.txt`: a new game, a save, a picture; change one setting in `openttd.cfg`, start again,
+   and read the file back: the change is kept.
+4. Afterwards: remove `/sd/openttd-test` and `/sd/apps/com.annejan.openttd`, delete the app, so that the
+   owner's installed build is as it was. (The test build has the same slug as the owner's installed
+   build: installing it replaces that app. Put `host/up-rel` back at the end, with its `openttd.plg`
+   still in `/sd/openttd`.)
+
+**The commands for the owner** (a worker may not make a public repository). After the owner's word, in
+`~/Projects/tanmatsu-openttd`, with the date of 0.1.0 filled in in `CHANGELOG.md` and committed:
 
 ```
-cd ~/Projects/tanmatsu-openttd
-# 1. Fill in the date of 0.1.0 in CHANGELOG.md and the test play in the store texts; commit.
-tools/reuse-check.sh && bash ~/Projects/tanmatsu-skills/skills/tanmatsu/scripts/check-metadata.sh metadata/metadata.json
-# 2. The repository (public) and the first push. The branch stays master, or: git branch -m main
-gh repo create annejan/tanmatsu-openttd --public --source . --remote origin \
-   --description "OpenTTD 1.0.5 for the Tanmatsu badge (ESP32-P4)"
-git push -u origin master
-gh run watch -R annejan/tanmatsu-openttd          # reuse and build must pass before the tag
-# 3. The tag makes the release with openttd-tanmatsu.bin, openttd.plg, openttd-card.zip and the three
-#    source archives of the sets.
+# (a) the repository and the one branch
+gh repo create annejan/tanmatsu-openttd --public --source . --remote origin --description "OpenTTD 1.0.5 for the Tanmatsu badge (ESP32-P4)" && git push -u origin master
+# (b) when the build on GitHub is green: the tag, which makes the release
 git tag -a v0.1.0 -m "OpenTTD for Tanmatsu 0.1.0" && git push origin refs/tags/v0.1.0
+```
+
+After (b), a worker can do the rest (no publication of a repository in it):
+
+```
 gh run watch -R annejan/tanmatsu-openttd
 gh release edit v0.1.0 -R annejan/tanmatsu-openttd --notes-file ~/Projects/tanmatsu-openttd-store/release-notes.md
-# 4. The store entry from the CI files.
+# The store entry from the CI files.
 cd ~/Projects/tanmatsu-openttd-store
 gh release download v0.1.0 -R annejan/tanmatsu-openttd -p openttd-tanmatsu.bin -p openttd-card.zip --clobber
 python3 ~/Projects/tanmatsu-openttd/tools/make-store.py openttd-card.zip openttd-tanmatsu.bin .
 bash ~/Projects/tanmatsu-skills/skills/tanmatsu/scripts/check-metadata.sh com.annejan.openttd/metadata.json
-# 5. On the badge (a claim): the CI app by appfs_install, the entry's 58 assets to
-#    /sd/apps/com.annejan.openttd/ with their folders, /sd/openttd moved away; start it once.
-# 6. The pull request: port-game skill, references/release.md, "Pull request to
-#    Nicolai-Electronics/app-repository", steps 2 to 8, with com.annejan.openttd/ and pull-request.md.
+# The pull request: port-game skill, references/release.md, "Pull request to
+# Nicolai-Electronics/app-repository", steps 2 to 8, with com.annejan.openttd/ and pull-request.md.
 ```
 
 ## The licence record

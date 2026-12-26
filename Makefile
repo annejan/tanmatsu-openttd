@@ -36,8 +36,15 @@ AI_OPTION := OFF
 else
 AI_OPTION := ON
 endif
+# GAME_FOLDER=/openttd-test: a test build that keeps settings and saved games
+# in another folder of the SD card than /openttd, in a build folder of its
+# own. Never for a release.
+GAME_FOLDER ?=
+ifneq ($(GAME_FOLDER),)
+FOLDER_SUFFIX := -testfolder
+endif
 IDF_VERSION ?= v6.0.2
-BUILD ?= build/$(DEVICE)$(VARIANT)$(AI_SUFFIX)
+BUILD ?= build/$(DEVICE)$(VARIANT)$(AI_SUFFIX)$(FOLDER_SUFFIX)
 SDKCONFIG_DEFAULTS ?= sdkconfigs/general;sdkconfigs/$(DEVICE)$(VARIANT_SDKCONFIG)
 SDKCONFIG ?= sdkconfig_$(DEVICE)$(VARIANT)
 
@@ -59,7 +66,7 @@ else
 $(error "This port runs on the Tanmatsu only: DEVICE=tanmatsu")
 endif
 
-IDF_PARAMS := -B $(BUILD) -DOTTD_RELEASE=$(RELEASE) -DOTTD_AI=$(AI_OPTION) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET)
+IDF_PARAMS := -B $(BUILD) -DOTTD_RELEASE=$(RELEASE) -DOTTD_AI=$(AI_OPTION) -DOTTD_GAME_FOLDER=$(GAME_FOLDER) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET)
 
 export IDF_PATH
 export IDF_TOOLS_PATH

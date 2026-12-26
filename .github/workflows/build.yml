@@ -60,6 +60,8 @@ jobs:
           # The debugging aids must not be in the app.
           ! grep -a -q "autotest.txt" openttd-tanmatsu.bin
           ! grep -a -q "script.txt" openttd.plg
+          # The player's folder is /sd/openttd, not a test folder.
+          ! grep -a -q "openttd-test" openttd-tanmatsu.bin
           sha256sum openttd-tanmatsu.bin openttd.plg openttd-card.zip
       - uses: actions/upload-artifact@v7
         with:

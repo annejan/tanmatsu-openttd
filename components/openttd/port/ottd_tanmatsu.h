@@ -12,7 +12,12 @@ extern "C" {
 
 #define OTTD_SD_MOUNT "/sd"
 // The game's folder as the player sees it on the card.
+// The player's folder. A test build can take another one (make build
+// GAME_FOLDER=/openttd-test), so that a first start with no folder can be
+// tested on a card that has a player's own games.
+#ifndef OTTD_FOLDER
 #define OTTD_FOLDER   "/openttd"
+#endif
 #define OTTD_GAME_DIR OTTD_SD_MOUNT OTTD_FOLDER
 // The engine: too large for the room that AppFS has, so it is a file that
 // the app loads into PSRAM (port/app/ottd_plugin.c).

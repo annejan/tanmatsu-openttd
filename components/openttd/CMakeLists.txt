@@ -46,6 +46,9 @@ target_compile_definitions(${COMPONENT_LIB} PRIVATE OTTD_PLUGIN_AREA_KB=${OTTD_P
 if(OTTD_RELEASE)
     target_compile_definitions(${COMPONENT_LIB} PUBLIC OTTD_RELEASE=1)
 endif()
+if(OTTD_GAME_FOLDER)
+    target_compile_definitions(${COMPONENT_LIB} PUBLIC OTTD_FOLDER="${OTTD_GAME_FOLDER}")
+endif()
 # exit() goes back to the launcher (port/app/ottd_app.c).
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=exit")
 

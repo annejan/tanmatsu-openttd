@@ -115,7 +115,7 @@ void app_main(void) {
             bsp_device_restart_to_launcher();
         }
         fatal_message("No SD card found.\n\n"
-                      "The game needs a card with its files in the folder " OTTD_FOLDER ".");
+                      "The game's files, settings and saved games are on the card.");
         return;
     }
 
