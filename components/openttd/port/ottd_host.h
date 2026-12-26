@@ -55,7 +55,9 @@ bool ottd_host_video_start(int width, int height);
 // count colours from `first`: red, green, blue and one unused byte each.
 void ottd_host_palette(const uint8_t* rgbx, int first, int count);
 // Shows the picture. Only the rows from `first_row` up to `end_row` changed
-// since the last call.
+// since the last call (none when they are equal: only colours changed). After
+// ottd_host_palette() the app gives the pixels of the changed colours their
+// new colour in every row.
 void ottd_host_present(const uint8_t* bits, int pitch, int first_row, int end_row);
 // Writes the picture that was shown last to <dir>/shots/<name> (.raw on the
 // badge, .ppm on a PC).

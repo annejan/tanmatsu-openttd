@@ -62,6 +62,8 @@ void VideoDriver_Tanmatsu::MakeDirty(int left, int top, int width, int height)
 	if (top + height > _dirty_bottom) _dirty_bottom = top + height;
 }
 
+static bool _palette_changed; ///< Colours changed since the last present
+
 static void WholePictureDirty()
 {
 	_dirty_top = 0;
@@ -78,8 +80,9 @@ static void UpdatePalette(int first, int count)
 		rgbx[i * 4 + 3] = 0;
 	}
 	ottd_host_palette(rgbx, first, count);
-	/* The colours of every pixel on the panel change. */
-	WholePictureDirty();
+	/* The app gives the pixels of these colours their new colour at the next
+	 * present, which must come also when no row changed. */
+	_palette_changed = true;
 }
 
 static void CheckPaletteAnim()
@@ -104,12 +107,14 @@ static void CheckPaletteAnim()
 
 static void Present()
 {
-	if (_dirty_bottom <= _dirty_top) return;
+	if (_dirty_bottom <= _dirty_top && !_palette_changed) return;
 	int top = Clamp(_dirty_top, 0, _screen.height);
 	int bottom = Clamp(_dirty_bottom, 0, _screen.height);
+	if (bottom < top) bottom = top;
 	_dirty_top = _screen.height;
 	_dirty_bottom = 0;
-	if (bottom > top) ottd_host_present(_bits, _screen.pitch, top, bottom);
+	_palette_changed = false;
+	ottd_host_present(_bits, _screen.pitch, top, bottom);
 }
 
 /** Shows the whole picture now; for the test script, before a picture is saved. */

@@ -85,10 +85,14 @@ if(OTTD_AI)
     target_compile_definitions(ottd_engine PRIVATE ENABLE_AI)
     target_include_directories(ottd_engine PRIVATE ${UP}/src/3rdparty/squirrel/include ${UP}/src/script/api)
 endif()
+# -O2 and not -Os: the engine is on the card and runs from PSRAM, so its size
+# is not the app partition's. At -Os the map's accessors (GetTileType,
+# TileHeight) were calls with __riscv_save and __riscv_restore around them: a
+# busy 256x256 game was 17 ms a tick.
 # The engine is C++ of 2010. int32_t is "long" on this compiler; the engine's
 # overloads expect "int". The headers that newer compilers no longer include
 # by themselves, and the calls that go to the app, are in ottd_prefix.h.
-target_compile_options(ottd_engine PRIVATE -w -Os -msave-restore -fno-strict-aliasing -fno-strict-overflow
+target_compile_options(ottd_engine PRIVATE -w -O2 -mno-save-restore -fno-strict-aliasing -fno-strict-overflow
     "SHELL:-include ${HERE}/port/plugin/ottd_prefix.h" "SHELL:-include ${HERE}/port/ottd_host.h"
     "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-std=gnu++98 -fpermissive -fno-lifetime-dse -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -U__UINT32_TYPE__ \"-D__UINT32_TYPE__=unsigned int\" -U__INT32_TYPE__ -D__INT32_TYPE__=int>")
 set_source_files_properties(${UP}/src/debug.cpp PROPERTIES COMPILE_FLAGS "-include ${HERE}/port/plugin/ottd_debug_prefix.h")

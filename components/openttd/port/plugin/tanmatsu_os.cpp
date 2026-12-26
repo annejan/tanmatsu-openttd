@@ -79,6 +79,45 @@ void CSleep(int milliseconds)
 {
 }
 
+#undef fopen
+/* Every fopen() and fclose() of the engine comes here (the linker's --wrap; a
+ * macro does not do it, because stdafx.h has its own "#define fopen"). The C
+ * library gives a file a buffer of 128 bytes, which is not at a multiple of
+ * 64: the card's driver then reads each sector by itself into a buffer of its
+ * own (sdmmc_read_sectors). A file that is read gets one of these, 4 KB at a
+ * multiple of 64: one command for 8 sectors, straight into it. Larger does not
+ * pay: a seek drops the buffer, and a sprite that is loaded during the game
+ * is a seek and a short read. */
+static const int FILE_BUFFERS = 6;
+static const size_t FILE_BUFFER_SIZE = 4096;
+static char _file_buffer[FILE_BUFFERS][FILE_BUFFER_SIZE] __attribute__((aligned(64)));
+static FILE *_file_buffer_user[FILE_BUFFERS];
+
+extern "C" FILE *__real_fopen(const char *path, const char *mode);
+extern "C" int __real_fclose(FILE *f);
+
+extern "C" FILE *__wrap_fopen(const char *path, const char *mode)
+{
+	FILE *f = __real_fopen(path, mode);
+	if (f == NULL || mode[0] != 'r' || strchr(mode, '+') != NULL) return f;
+	for (int i = 0; i < FILE_BUFFERS; i++) {
+		if (_file_buffer_user[i] == NULL) {
+			if (setvbuf(f, _file_buffer[i], _IOFBF, FILE_BUFFER_SIZE) == 0) _file_buffer_user[i] = f;
+			break;
+		}
+	}
+	return f;
+}
+
+extern "C" int __wrap_fclose(FILE *f)
+{
+	int res = __real_fclose(f);
+	for (int i = 0; i < FILE_BUFFERS; i++) {
+		if (_file_buffer_user[i] == f) _file_buffer_user[i] = NULL;
+	}
+	return res;
+}
+
 extern "C" char *ottd_getcwd(char *buffer, size_t size)
 {
 	if (size < 2) return NULL;

@@ -231,8 +231,9 @@ static void heartbeat_extra(char* text, size_t size) {
     ottd_video_stats_t v;
     ottd_video_take_stats(&v);
     const uint32_t n = ticks ? ticks : 1, p = v.pictures ? v.pictures : 1;
-    snprintf(text, size, "%u ticks, game %u us and drawing %u us a tick; %u pictures of %u rows, to the panel's colours %u us, wait %u us",
+    snprintf(text, size, "%u ticks, game %u us and drawing %u us a tick; %u pictures of %u rows (%u with new colours), to the panel's colours %u us, wait %u us",
              (unsigned)ticks, (unsigned)(tick_us / n), (unsigned)(draw_us / n), (unsigned)v.pictures, (unsigned)(v.rows / p),
+             (unsigned)v.recolours,
              (unsigned)(v.convert_us / p), (unsigned)(v.wait_us / p));
     if (audio_on) {
         const size_t used = strlen(text);

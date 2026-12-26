@@ -113,6 +113,8 @@ claim is made only on a plain "claim: free".
 | Run | When | What | Result |
 |---|---|---|---|
 | 1 | 2026-12-26 03:10 to 03:15 | 16 data files (6.1 MB) and `openttd.plg` up in about 3 minutes; app `d3764a6c6` (10 pages) installed; `script1.txt`: title, new game 64x64, 300 ticks | Ran at the first try. Title screen and game proven by frame dumps (`host/badge/run1/*.png`). App deleted, badge left in BadgeLink mode. |
+| 2 | 03:35 to 03:40 | app `ef7fc9a06`-before (rows on two cores), `script2.txt`: title, new 256x256 game, scroll, fast forward, save, load, 400x240, back | All steps ran; 55 s. Pictures in `host/badge/run2`. |
+| 3 | 03:46 to 03:51 | app `f2849872b` (4 KB file buffer, not aligned: no gain), the scout's save of a 256x256 game after 10 years with AI companies, `script3.txt` | Loads and plays. Pictures and the profile in `host/badge/run3`. |
 
 Numbers of run 1 (on the badge, debug build, `-Os`, one core converts):
 
@@ -126,6 +128,33 @@ Numbers of run 1 (on the badge, debug build, `-Os`, one core converts):
   part 126 us, drawing 145 us.
 - A full 800x480 picture to the panel's colours: 11.5 to 12.6 ms on one core.
 
+Numbers of run 2 (debug build, engine at `-Os`, rows on two cores), a new 256x256 game with nothing built:
+
+- Title screen: 151 ticks in 4936 ms (full speed is 30 ms a tick); game 8.6 ms and drawing 3.3 ms a tick.
+- New 256x256 game: 7.3 s to make. At rest: game 0.85 ms, drawing 0.09 ms a tick.
+- Scrolling at 800x480 (over the map's edge, so mostly sea and the void): drawing 9.8 ms a tick, 31.7 ms a tick in all.
+- Fast forward: 503 ticks in 5189 ms, 10 ms a tick; the picture's conversion is what it waits for.
+- Save: 1.0 s (98 KB). Load of that save: 5.1 s.
+- 400x240: at rest drawing 0.05 ms, scrolling 1.25 ms a tick.
+- PSRAM free in play 20.8 MB, least 13.5 MB (during the making of the new game).
+
+Numbers of run 3 (the same build with a file buffer that did nothing), the scout's 256x256 save after 10 years
+with AI companies (214 KB; the AIs do not run in this build, their vehicles do):
+
+- Load: 13.4 s from the command to play.
+- 800x480 at rest: game 17.8 ms, drawing 1.3 ms a tick; 151 ticks in 4770 ms: full speed.
+- 800x480 scrolling: game 17.3 ms, drawing 24.3 ms, conversion 10 ms: 51.7 ms a tick, 19 pictures a second and
+  the game at 58% of its speed for as long as the view moves.
+- Fast forward at 800x480: 604 ticks in 20.4 s, 34 ms a tick: no faster than normal speed.
+- 400x240: at rest game 14.4 ms, drawing 4.7 ms; scrolling 60 ticks in 1854 ms: full speed.
+- Save: 2.4 s (195 KB). PSRAM free 20.3 MB.
+- Profile of the fast-forward part (19 s, 10 ms samples): 27% in the conversion to the panel's colours (the
+  palette's animated colours made every picture a whole one), 4% `Blitter_8bppOptimized::Draw`, 3.3%
+  `GetTileType` as a real call, 6.6% `__riscv_save`/`__riscv_restore`. From that: the engine at `-O2` and the
+  recolouring of only the changed colours (run 4).
+- Profile of the start (12 s): 40% waiting for the card in `fread`, one sector a command
+  (`sdmmc_read_sectors`, not `sdmmc_read_sectors_dma`): the C library's buffer is not at a multiple of 64.
+
 ## Build list
 
 | Build | What | Result |
@@ -138,6 +167,9 @@ Numbers of run 1 (on the badge, debug build, `-Os`, one core converts):
 | PC reference, `pc/build.sh` | the port's engine side with `pc/pc_host.c`, one core, 2 minutes | title, new game, save, load, 400x240 by script; pictures in `host/pc/run/shots` |
 | Badge, `fee6bef` | first build: app 624,384 bytes, plugin 1,463,408 in the file and 1,808,960 in memory | not run |
 | Badge, `2eb824a`+ (ELF `d3764a6c6`) | sound driver, key repeat; app 628,528, plugin 1,465,296 | run 1 |
+| Badge, `7b81220` | rows on two cores; app 628,992 | run 2 |
+| Badge, ELF `f2849872b` | `--wrap=fopen` with a 4 KB buffer from `setvbuf(NULL)` | run 3: no gain |
+| Badge, ELF `025093212` | engine at `-O2 -mno-save-restore` (.text 906 KB to 1238 KB, plugin 1,816,112 in the file, 2,187,360 in memory), file buffers at a multiple of 64, recolouring | run 4 |
 
 ## Lessons for the skill
 

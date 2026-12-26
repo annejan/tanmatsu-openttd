@@ -38,5 +38,5 @@ while read -r f; do
 done < "$OUT/files.txt"
 [ $fail = 0 ] || exit 1
 ${CC:-gcc} -O1 -g -I"$C/port" -c "$ROOT/pc/pc_host.c" -o "$OUT/obj/pc_host.o"
-${CXX:-g++} "$OUT"/obj/*.o -lz -o "$OUT/openttd-pc"
+${CXX:-g++} "$OUT"/obj/*.o -Wl,--wrap=fopen -Wl,--wrap=fclose -lz -o "$OUT/openttd-pc"
 ls -la "$OUT/openttd-pc"

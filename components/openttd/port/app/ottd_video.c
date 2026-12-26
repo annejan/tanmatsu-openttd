@@ -72,10 +72,26 @@ bool ottd_host_video_start(int w, int h) {
     return true;
 }
 
+// The lowest colour number that changed since each picture was written; 256: none.
+static unsigned recolour[2] = {256, 256};
+
 void ottd_host_palette(const uint8_t* rgbx, int first, int count) {
+    bool changed = false;
     for (int i = 0; i < count && first + i < 256; i++) {
-        const uint8_t* c   = rgbx + i * 4;
-        palette[first + i] = (uint16_t)(((c[0] & 0xF8) << 8) | ((c[1] & 0xFC) << 3) | (c[2] >> 3));
+        const uint8_t* c      = rgbx + i * 4;
+        const uint16_t colour = (uint16_t)(((c[0] & 0xF8) << 8) | ((c[1] & 0xFC) << 3) | (c[2] >> 3));
+        if (palette[first + i] != colour) {
+            if (!changed) {
+                // The colours are in rising order: this is the lowest that changed.
+                for (int p = 0; p < 2; p++) {
+                    if ((unsigned)(first + i) < recolour[p]) {
+                        recolour[p] = (unsigned)(first + i);
+                    }
+                }
+                changed = true;
+            }
+            palette[first + i] = colour;
+        }
     }
 }
 
@@ -99,26 +115,77 @@ __attribute__((optimize("O3"))) static void convert_rows(uint16_t* picture, cons
     }
 }
 
-// The rows in two halves, the lower one on core 1: the conversion is the
-// largest cost of a picture (12 ms of a full 800x480 one on one core).
+// Only the pixels with a colour number from `low` up: after a change of the
+// animated colours (water, lights: 28 of the 256). The picture is read, and
+// written only where such a pixel is: a third of the memory traffic of
+// convert_rows. A pixel above the changed range gets its own colour again,
+// which harms nothing.
+__attribute__((optimize("O3"))) static void recolour_rows(uint16_t* picture, const uint8_t* bits, int pitch, int first,
+                                                          int end, unsigned low) {
+    typedef uint32_t __attribute__((may_alias)) word_t;
+    const uint16_t* const pal  = palette;
+    // Bit 7 of a byte of `hit` is set when that byte is `low` or more (for a low of 128 or more).
+    const uint32_t        add  = (0x80u - (low - 128u)) * 0x01010101u;
+    const bool            fast = low >= 128 && (pitch & 3) == 0 && ((uintptr_t)bits & 3) == 0;
+    for (int y = first; y < end; y++) {
+        const uint8_t* src = bits + (size_t)y * (size_t)pitch;
+        uint16_t*      dst = picture + (size_t)y * FULL_W;
+        int            x   = 0;
+        if (fast) {
+            for (; x + 4 <= width; x += 4) {
+                const uint32_t w   = *(const word_t*)(src + x);
+                const uint32_t hit = ((w & 0x7F7F7F7Fu) + add) & w & 0x80808080u;
+                if (hit != 0) {
+                    dst[x]     = pal[src[x]];
+                    dst[x + 1] = pal[src[x + 1]];
+                    dst[x + 2] = pal[src[x + 2]];
+                    dst[x + 3] = pal[src[x + 3]];
+                }
+            }
+        }
+        for (; x < width; x++) {
+            if (src[x] >= low) {
+                dst[x] = pal[src[x]];
+            }
+        }
+    }
+}
+
+// The rows in two halves, the lower one on core 1. The conversion is bound by
+// the PSRAM, which both cores share: a full 800x480 picture is 12.6 ms on one
+// core and 10 ms on two.
+#define NO_RECOLOUR 256u
 static TaskHandle_t      helper;
 static SemaphoreHandle_t helper_go, helper_done;
 static struct {
     uint16_t*      picture;
     const uint8_t* bits;
     int            pitch, first, end;
+    unsigned       low;
 } helper_job;
+
+static void some_rows(uint16_t* picture, const uint8_t* bits, int pitch, int first, int end, unsigned low) {
+    if (low == NO_RECOLOUR) {
+        convert_rows(picture, bits, pitch, first, end);
+    } else {
+        recolour_rows(picture, bits, pitch, first, end, low);
+    }
+}
 
 static void helper_task(void* arg) {
     (void)arg;
     for (;;) {
         xSemaphoreTake(helper_go, portMAX_DELAY);
-        convert_rows(helper_job.picture, helper_job.bits, helper_job.pitch, helper_job.first, helper_job.end);
+        some_rows(helper_job.picture, helper_job.bits, helper_job.pitch, helper_job.first, helper_job.end,
+                  helper_job.low);
         xSemaphoreGive(helper_done);
     }
 }
 
-static void convert(uint16_t* picture, const uint8_t* bits, int pitch, int first, int end) {
+static void convert(uint16_t* picture, const uint8_t* bits, int pitch, int first, int end, unsigned low) {
+    if (end <= first) {
+        return;
+    }
     if (helper == NULL && helper_go == NULL) {
         helper_go   = xSemaphoreCreateBinary();
         helper_done = xSemaphoreCreateBinary();
@@ -130,17 +197,18 @@ static void convert(uint16_t* picture, const uint8_t* bits, int pitch, int first
     }
     // A few rows are done sooner than a task is woken.
     if (helper == NULL || end - first < 32) {
-        convert_rows(picture, bits, pitch, first, end);
+        some_rows(picture, bits, pitch, first, end, low);
         return;
     }
-    const int mid       = (first + end) / 2;
-    helper_job.picture  = picture;
-    helper_job.bits     = bits;
-    helper_job.pitch    = pitch;
-    helper_job.first    = mid;
-    helper_job.end      = end;
+    const int mid      = (first + end) / 2;
+    helper_job.picture = picture;
+    helper_job.bits    = bits;
+    helper_job.pitch   = pitch;
+    helper_job.first   = mid;
+    helper_job.end     = end;
+    helper_job.low     = low;
     xSemaphoreGive(helper_go);
-    convert_rows(picture, bits, pitch, first, mid);
+    some_rows(picture, bits, pitch, first, mid, low);
     xSemaphoreTake(helper_done, portMAX_DELAY);
 }
 
@@ -156,7 +224,7 @@ void ottd_host_present(const uint8_t* bits, int pitch, int first, int end) {
         end = height;
     }
     // Both pictures are now behind in these rows.
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 2 && end > first; i++) {
         if (end_row[i] <= first_row[i]) {
             first_row[i] = first;
             end_row[i]   = end;
@@ -165,6 +233,9 @@ void ottd_host_present(const uint8_t* bits, int pitch, int first, int end) {
             end_row[i]   = end > end_row[i] ? end : end_row[i];
         }
     }
+    if (end_row[drawing] <= first_row[drawing] && recolour[drawing] == NO_RECOLOUR) {
+        return;
+    }
     const int64_t t0      = esp_timer_get_time();
     uint16_t*     picture = pictures[drawing];
     // The panel must have let go of the picture before it is written.
@@ -172,9 +243,20 @@ void ottd_host_present(const uint8_t* bits, int pitch, int first, int end) {
         vTaskDelay(1);
     }
     const int64_t t1 = esp_timer_get_time();
-    convert(picture, bits, pitch, first_row[drawing], end_row[drawing]);
-    stats.rows       += (uint32_t)(end_row[drawing] - first_row[drawing]);
+    if (end_row[drawing] <= first_row[drawing]) {
+        first_row[drawing] = end_row[drawing] = 0;
+    }
+    convert(picture, bits, pitch, first_row[drawing], end_row[drawing], NO_RECOLOUR);
+    if (recolour[drawing] != NO_RECOLOUR) {
+        // The rows that were not converted keep their pixels; only the
+        // changed colours are written.
+        convert(picture, bits, pitch, 0, first_row[drawing], recolour[drawing]);
+        convert(picture, bits, pitch, end_row[drawing], height, recolour[drawing]);
+        stats.recolours++;
+    }
+    stats.rows        += (uint32_t)(end_row[drawing] - first_row[drawing]);
     first_row[drawing] = end_row[drawing] = 0;
+    recolour[drawing]  = NO_RECOLOUR;
     if (width == FULL_W) {
         tpk_display_present_async(picture);
     } else {

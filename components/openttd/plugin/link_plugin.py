@@ -46,6 +46,8 @@ def main():
         sys.exit(f"link_plugin: the app has no {AREA}")
     area, size = app[AREA]
     wraps = sorted(s[len("__wrap_"):] for s in app if s.startswith("__wrap_"))
+    # The plugin's own: its fopen() gives a file a larger buffer (tanmatsu_os.cpp).
+    wraps += ["fopen", "fclose"]
 
     elf = a.out + ".elf"
     cmd = [a.cc, *a.flags, "-nostdlib", "-nostartfiles", "-Wl,--gc-sections", "-Wl,--no-warn-rwx-segments",
