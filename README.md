@@ -16,7 +16,9 @@ frame dumps with nobody at the badge: the keys, the mouse and the sound are not 
 - In: the game with the 8-bit blitter at 800x480 or at 400x240 doubled, save and load, the built-in
   keyboard, a USB mouse and keyboard.
 - In but not proven: sound effects, when the folder `data/opensfx` is on the card.
-- Not in: network play, the computer players (AI), music, PNG heightmaps and screenshots, TrueType fonts.
+- A build option, off by default: the computer players (`make build AI=1`; their scripts and
+  `ai/compat_*.nut` go in `ai/` on the card).
+- Not in: network play, music, PNG heightmaps and screenshots, TrueType fonts.
 
 ## The SD card
 

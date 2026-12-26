@@ -25,10 +25,15 @@ local commits only, no remote.
    and some lines are the same. Both sets have one author, so the author can give them this licence: that
    needs the owner's word. `ottd_screen.c` was copied (it is `GPL-2.0-or-later`), `usb_mouse.c` and its header
    too (MIT), `ottd_font.h` too (CC0).
-3. **The AI is left out** of this build (`OTTD_AI` in `components/openttd/CMakeLists.txt`): 0.43 MB of code,
-   and in the scout seven AIs took 14 MB of heap with no limit. A game is then the player alone.
+3. **The computer players: a build option, off by default.** `make build AI=1` gives a build with them; it
+   ran on the badge (run 6). Two AIs in a new 128x128 game cost about 1.5 MB and the game stays fast; seven
+   AIs in a 256x256 game of ten years leave 8 MB at the worst moment and take the game to a third of its
+   speed, with a load of 49 s. There is no limit on an AI's memory in 1.0.5. To decide: ship with the AI
+   and `max_no_competitors` at 1 or 2, or without. The AI scripts are other people's works with their own
+   licences (PathZilla, AdmiralAI: from the game's content service); none is in this repository.
 4. **Sound is written and not proven; no music.** The sound driver runs on the badge (44,100 frames a second
-   go to the codec) and on the PC the mixer gives samples for the button beep and the vehicles. The host's
+   go to the codec), and both on the PC and on the badge (run 6: loudest sample up to 10364 of 32767) the mixer
+   gives samples for the button beep and the vehicles. The host's
    microphone heard no difference in run 5, at volume 50: a person must listen. The volume is fixed at 30 in
    `ottd_app.c`; the volume keys are not handled. The sound set on the card is a copy of OpenSFX 1.0.3 at
    11025 Hz and 8 bits (`tools/make-sfx.py`, 1.7 MB in place of 13 MB, because 1.0.5 reads a sound from the
@@ -135,6 +140,7 @@ claim is made only on a plain "claim: free".
 | 3 | 03:46 to 03:51 | app `f2849872b` (4 KB file buffer, not aligned: no gain), the scout's save of a 256x256 game after 10 years with AI companies, `script3.txt` | Loads and plays. Pictures and the profile in `host/badge/run3`. |
 | 4 | 03:58 to 04:03 | app `a4da73cb5`: engine at `-O2`, file buffers at a multiple of 64, recolouring; a small OpenSFX on the card; `script4.txt` (script 3 and 6 s of button clicks) | Ran. No sound: the engine had taken NoSound (see the lessons). |
 | 5 | 04:09 to 04:13 | app `3128cab43`: changed pixels by row, pictures at the normal pace in fast forward, `-S OpenSFX`, volume 50 | Ran. The microphone heard no difference (-62.5 dBFS before and during): sound is NOT proven. |
+| 6 | 04:27 to 04:33 (turn 5 of the coordinator's order) | the AI build (`AI=1`): app `aaef57830` (642,656 bytes, 10 pages), plugin 2,329,680 bytes; PathZilla 6, AdmiralAI 25, 8 libraries and the two `compat_*.nut` in `/sd/openttd/ai`; `script7.txt` | Ran to the time limit of 200 s (the script was not at its end: the last part, 4000 ticks of a two-AI game, was cut). App deleted, badge released, picodrive-port told. |
 
 At 04:12 the coordinator set an order for the badge (rct, picodrive, rr, rct, then this port); run 5 was
 claimed at 04:09 on a plain "free" and released at 04:13.
@@ -203,6 +209,21 @@ Numbers of runs 4 and 5 (debug build of the app, engine at `-O2`), the same busy
 - Profile of the scrolling part of run 4 (2.2 s): conversion 22%, `memmove` and `memcpy` 9% (the engine moves
   the picture), `AllocSprite` 5.5% (the sprite cache of 4 MB is searched for room).
 
+Numbers of run 6, the build with the computer players (engine 2.71 MB in a 3.58 MB area):
+
+- PSRAM free at the title 19.7 MB. Internal 336 KB.
+- The busy save has seven AI companies. With the AI in the build they start again (two of them, NoCAB and
+  Convoy, were not on the card: "A random other AI will be loaded in its place"): the load took 48.8 s, of
+  which one tick 25 s. PSRAM free in play 12.6 MB, least 8.07 MB.
+- That game then ran at 36 to 82 ms a tick for the game part alone (957 vehicles, seven AIs): a third to
+  four fifths of full speed at rest, 604 ticks of fast forward in 33.4 s. Without the AIs the same game is
+  11.5 ms a tick.
+- A new 128x128 game with PathZilla and AdmiralAI: 7.7 s to make; the 100 ticks in which the AIs start took
+  11.2 s (one tick 3.0 s); PSRAM free 18.1 to 18.8 MB, so about 1.5 MB for the two; then 8.5 to 13.4 ms a
+  tick in fast forward (about 100 ticks a second, 3 times normal speed).
+- Sound: the heartbeat's loudest sample was 0 at the title and 1826 to 10364 of 32767 in play, at 441,000
+  frames in 10 s: the engine's mixer gives sound on the badge. Whether the speaker plays it, nobody heard.
+
 ## Build list
 
 | Build | What | Result |
@@ -217,6 +238,8 @@ Numbers of runs 4 and 5 (debug build of the app, engine at `-O2`), the same busy
 | Badge, `2eb824a`+ (ELF `d3764a6c6`) | sound driver, key repeat; app 628,528, plugin 1,465,296 | run 1 |
 | Badge, `7b81220` | rows on two cores; app 628,992 | run 2 |
 | Badge, ELF `f2849872b` | `--wrap=fopen` with a 4 KB buffer from `setvbuf(NULL)` | run 3: no gain |
+| Badge AI, `a4ea5ca` (ELF `aaef57830`) | `make build AI=1`: build folder `build/tanmatsu-ai`, plugin area 3584 KB | run 6 |
+| Badge release, `8e73139` | `make build RELEASE=1`: app 461,120 bytes (8 pages); builds | not run |
 | Badge, ELF `025093212` | engine at `-O2 -mno-save-restore` (.text 906 KB to 1238 KB, plugin 1,816,112 in the file, 2,187,360 in memory), file buffers at a multiple of 64, recolouring | run 4 |
 
 ## Lessons for the skill
@@ -340,3 +363,14 @@ Numbers of runs 4 and 5 (debug build of the app, engine at `-O2`), the same busy
 - `badge_look` at night gives a black picture and `badge_listen` could not tell a short beep at volume 50
   from the room (-62.5 dBFS both): neither proves a port with the owner asleep. Frame dumps and a
   loudest-sample number in the heartbeat do. Source: runs 3 and 5. Badge: yes. Belongs: testing.md.
+- OpenTTD 1.0.5's AIs need `ai/compat_0.7.nut` and `ai/compat_1.0.nut` from the game's own `bin/ai` next to
+  the AI tars: without them PathZilla 6 died at its start with "the index 'GetMaxProduction' does not
+  exist", which reads like a wrong AI version and is a missing file. Source: the PC runs in `host/pc-ai`.
+  Badge: yes (run 6 had them). Belongs: choosing.md, OpenTTD notes.
+- A save made by a build with AIs is a fair load test in a build without them (the vehicles run, 11.5 ms a
+  tick), and a very different one in a build with them: the AIs start again at the load (49 s, 36 to 82 ms
+  a tick). Say which build a number is from. Source: runs 5 and 6. Badge: yes. Belongs: testing.md.
+- A build variant in its own build folder (`AI=1`: `build/tanmatsu-ai`) keeps the default build's objects:
+  the change between the two is a link, not 240 compiles. A CMake `CACHE` variable for the plugin's area
+  kept its old value when the default in the file changed; a plain `set()` that depends on the option does
+  not. Source: `Makefile`, `components/openttd/CMakeLists.txt`. Badge: no. Belongs: build-traps.md.
