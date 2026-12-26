@@ -204,6 +204,42 @@ bash ~/Projects/tanmatsu-skills/skills/tanmatsu/scripts/check-metadata.sh com.an
 # Nicolai-Electronics/app-repository", steps 2 to 8, with com.annejan.openttd/ and pull-request.md.
 ```
 
+**The start check of 0.1.1** (not done; about 5 minutes on the badge). The files are in `host/up-0.1.1/`,
+not in git:
+
+| File | Build | Bytes | SHA-256 |
+|---|---|---|---|
+| `application.bin` | release, clean clone at `d1b8ea1` | 507,952 (8 pages) | `be1fb2cbf304ac8fc788a3cf81ba41b2047c86456cdb505bb84dd052c8f534da` |
+| `openttd.plg` | the same build | 2,332,432 | `41e9c4aefac1ac312b7dff4ae49e262e03ce0a39fef6511211ee77c585a382a8` |
+| `debug/application.bin`, `debug/openttd.plg` | debug build of the same commit | 677,920 (11 pages), 2,332,720 | for part B only |
+
+Part A, the release build starts and plays (3 minutes). The claim's folders: `/sd/openttd`. One badgelink
+call at a time.
+
+1. `appfs_install` `host/up-0.1.1/application.bin` as `com.annejan.openttd`; `fs_upload`
+   `host/up-0.1.1/openttd.plg` to `/sd/openttd/openttd.plg`; `fs_stat` it: 2,332,432 bytes. (The engine
+   belongs to one build of the app: both or neither.)
+2. Read `/sd/openttd/volume.txt` and keep its value; write `100` to it for the check.
+3. `app_start`; the title music starts about 25 s after the start. `badge_listen` for 30 s from second 25.
+   A release build has no log: sound in the recording, well above the room, is the proof that it started,
+   loaded the engine and plays. A person can say more in one look: the title screen.
+4. `badge_recover` with `host/up-0.1.1/application.elf`; write the old value back to `volume.txt`.
+
+The recording of part A does not show the octave: two fits of a recording's long-term spectrum against
+the PC renders of the title song (`ref/theme-0.1.1.wav`, `ref/theme-0.1.0.wav`) could not tell the two
+apart on the PC, since most of a note's harmonics are the same an octave up. The owner's ear can: both
+renders are there to play on the PC beside the badge.
+
+Part B, the pitch by a held note (2 more minutes; needs 11 AppFS pages and writes three test files in
+`/sd/openttd`, which it removes): install `debug/application.bin`, upload `debug/openttd.plg` as
+`/sd/openttd/openttd.plg`, `note69.mid` and `debug/script.txt` (as `script.txt`) to `/sd/openttd`; start;
+`badge_listen` 14 s from second 16 (the script plays one note 69 on a recorder for 10 s, then quits);
+`python3 host/up-0.1.1/ref/pitch-of.py <recording>` says "RIGHT PITCH: 440 Hz" or "AN OCTAVE LOW" (on
+the PC renders it says the first for the new player and the second for 0.1.0's: 440 Hz at 29,000 times
+the noise floor against 220 Hz and 660 Hz). Then remove `note69.mid` and the log files of this run, and
+put the release build and its `openttd.plg` back as in part A, step 1. The debug build rewrites
+`openttd.cfg` with the same settings when it quits.
+
 **The release check in CI was no check until 0.1.1.** The three lines `! grep -a -q ... ` in the build
 step could never stop the job: `set -e` ignores a command after `!`. `tools/check-release.sh` does the
 same three checks with `exit 1`; run locally it passes on the release build and fails on the debug build
@@ -723,3 +759,11 @@ with computer players 2,331,008 bytes in the file and 2,708,640 in memory (area 
   Source: `.github/workflows/build.yml` before 0.1.1; `tools/check-release.sh`; local proof in "The release
   check in CI". Badge: no. Belongs: tanmatsu `references/conventions/packaging.md` (CI) or port-game
   `references/release.md`.
+- **An octave cannot be read from the long-term spectrum of a song; play one held note.** Two attempts to
+  tell the fixed player from the old one by fitting a recording's spectrum to a PC render failed on the PC
+  already (correlation 0.975 between the two renders; a shift fit chose +12 for a band-limited copy of the
+  low one). One note 69 on a near-sine instrument (General MIDI 74, recorder) gives 440 Hz alone when
+  right and 220 Hz with 660 Hz when an octave low: also a small speaker that drops 220 Hz still shows
+  660 Hz and no 440 Hz.
+  Source: `host/up-0.1.1/ref/pitch-of.py` and the renders there (not in git). Badge: no. Belongs:
+  port-game `references/audio.md`, `references/playtest.md` (badge_listen).
