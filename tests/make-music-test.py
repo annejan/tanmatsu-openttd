@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Write a MIDI file for a microphone: one note for a second, a second of
 silence, four times. The note sounds as 988 Hz (the flute of the bank plays
-an octave under its key), on twelve channels at once: one voice of the chip
+an octave under its key), on six channels at once: one voice of the chip
 is too quiet to find in a room.
 
     tests/make-music-test.py > <game folder>/test.mid
@@ -22,8 +22,8 @@ def vlq(n):
     return bytes(out)
 
 
-CHANNELS = [c for c in range(13) if c != 9]
-events = b"".join(vlq(0) + bytes([0xC0 | c, 73, 0xB0 | c, 7, 127]) for c in CHANNELS)
+CHANNELS = range(6)
+events = b"".join(vlq(0) + bytes([0xC0 | c, 73]) + vlq(0) + bytes([0xB0 | c, 7, 127]) for c in CHANNELS)
 for _ in range(4):
     events += b"".join(vlq(0) + bytes([0x90 | c, 95, 127]) for c in CHANNELS)
     events += vlq(960) + b"".join(vlq(0) + bytes([0x80 | c, 95, 0]) for c in CHANNELS)[1:]
