@@ -27,13 +27,14 @@ ifeq ($(RELEASE), 1)
 VARIANT := -release
 VARIANT_SDKCONFIG := ;sdkconfigs/release
 endif
-# AI=1: with the computer players (Squirrel), in a build folder of its own.
-AI ?= 0
-ifeq ($(AI), 1)
-AI_SUFFIX := -ai
-AI_OPTION := ON
-else
+# AI=0: without the computer players (Squirrel): an engine of 2.2 MB in
+# place of 2.7 MB, in a build folder of its own.
+AI ?= 1
+ifeq ($(AI), 0)
+AI_SUFFIX := -noai
 AI_OPTION := OFF
+else
+AI_OPTION := ON
 endif
 IDF_VERSION ?= v6.0.2
 BUILD ?= build/$(DEVICE)$(VARIANT)$(AI_SUFFIX)

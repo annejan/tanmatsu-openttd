@@ -4,7 +4,7 @@ version = 1
 # covers what cannot carry one.
 
 [[annotations]]
-path = ["README.md", "NOTES.md", "SCOUT.md", "REUSE.toml", ".gitignore", ".gitmodules", "tools/openttd.cfg", "scout/patches/**"]
+path = ["README.md", "NOTES.md", "SCOUT.md", "REUSE.toml", ".gitignore", ".gitmodules", "tools/openttd.cfg", "scout/**", "CHANGELOG.md", "LICENSE", "metadata/metadata.json", "metadata/LICENSE"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Anne Jan Brouwer"
 SPDX-License-Identifier = "GPL-2.0-only"
@@ -16,3 +16,10 @@ path = ["dependencies.lock", "partition_tables/**", "sdkconfigs/**"]
 precedence = "override"
 SPDX-FileCopyrightText = ["2024 Nicolai Electronics", "2026 Anne Jan Brouwer"]
 SPDX-License-Identifier = "CC0-1.0"
+
+# OpenTTD's own icon, from media/ of the submodule.
+[[annotations]]
+path = ["metadata/icon16.png", "metadata/icon32.png", "metadata/icon64.png"]
+precedence = "override"
+SPDX-FileCopyrightText = "2004-2010 The OpenTTD team"
+SPDX-License-Identifier = "GPL-2.0-only"

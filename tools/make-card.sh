@@ -7,6 +7,7 @@
 #           no_sound.obs) and the graphics set OpenGFX
 #   gm/     no_music.obm, the music set without music
 #   lang/   english.lng
+#   ai/     compat_*.nut, which every computer player needs; no players
 #   openttd.cfg  the first settings, when there is none
 #   gm/openmsx/        the music set OpenMSX, when its folder is given
 # Usage: make-card.sh <unpacked OpenGFX folder> <gen folder with lang/english.lng> <out folder> [<unpacked OpenMSX folder>]
@@ -25,6 +26,10 @@ cp "$BIN/data/openttdd.grf" "$BIN/data/openttdw.grf" "$BIN/data/opntitle.dat" "$
 cp "$GFX"/*.grf "$GFX"/*.obg "$GFX"/license.txt "$GFX"/readme.txt "$OUT/data/opengfx/"
 cp "$BIN/gm/no_music.obm" "$OUT/gm/"
 cp "$GEN/lang/english.lng" "$OUT/lang/"
+# What every computer player needs; the players themselves are not in the
+# package (README.md says where they come from).
+mkdir -p "$OUT/ai/library"
+cp "$BIN"/ai/compat_*.nut "$OUT/ai/"
 if [ $# -ge 4 ]; then
     mkdir -p "$OUT/gm/openmsx"
     cp "$4"/*.mid "$4"/openmsx.obm "$4"/license.txt "$4"/readme.txt "$OUT/gm/openmsx/"

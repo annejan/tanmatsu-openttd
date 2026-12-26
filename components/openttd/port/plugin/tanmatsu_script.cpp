@@ -62,6 +62,9 @@ static void CDECL Log(const char *format, ...)
 
 void TanmatsuScriptLoad()
 {
+#ifdef OTTD_RELEASE
+	return; // a release build has no test script
+#endif
 	char path[MAX_PATH];
 	snprintf(path, sizeof(path), "%s/script.txt", ottd_host_dir());
 	FILE *f = fopen(path, "rb");
@@ -90,6 +93,8 @@ bool TanmatsuScriptFast()
 	return _fast;
 }
 
+extern uint _not_drawn; // tanmatsu_v.cpp
+
 static void Stats(const char *label)
 {
 	int64 now = ottd_host_time_us();
@@ -98,9 +103,10 @@ static void Stats(const char *label)
 	unsigned psram, block, internal;
 	ottd_host_memory(&psram, &block, &internal);
 	Log("script stats %s: %u ticks in %u ms; a tick: game %u us (longest %u), drawing %u us (longest %u); "
-		"free: PSRAM %u (block %u), internal %u; picture %dx%d; %u companies, %u vehicles",
+		"free: PSRAM %u (block %u), internal %u; picture %dx%d; %u companies, %u vehicles; %u ticks not drawn",
 		label, _ticks, ms, _tick_us / n, _tick_max, _draw_us / n, _draw_max, psram, block, internal,
-		_screen.width, _screen.height, (uint)Company::GetNumItems(), (uint)Vehicle::GetNumItems());
+		_screen.width, _screen.height, (uint)Company::GetNumItems(), (uint)Vehicle::GetNumItems(), _not_drawn);
+	_not_drawn = 0;
 	_ticks = _tick_us = _draw_us = _tick_max = _draw_max = 0;
 	_stats_at = now;
 }

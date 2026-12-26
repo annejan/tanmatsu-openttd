@@ -1,0 +1,74 @@
+OpenTTD for Tanmatsu
+====================
+
+This app is built from OpenTTD 1.0.5 (https://github.com/OpenTTD/OpenTTD,
+tag 1.0.5), a free transport simulation game after Transport Tycoon Deluxe
+(Chris Sawyer, 1995). It needs no file of the original game. The parts have
+these licences. LICENSES/ has the licence texts; REUSE.toml and the SPDX
+header of each source file say which file is under which.
+
+The app is two files: the app itself (openttd.bin) and the engine
+(openttd.plg), which the app loads from the SD card. The engine holds OpenTTD,
+zlib and this port's engine-side files. The app holds this port's app-side
+files, the music synthesizer, the port kit, the badge's support package and
+ESP-IDF.
+
+1. OpenTTD (components/openttd/OpenTTD, a git submodule at the tag 1.0.5,
+   unchanged) is copyright (c) the OpenTTD team and its contributors
+   (readme.txt in the submodule has the names), under the GNU General Public
+   License, version 2 only (its COPYING). Inside it: Squirrel 2.2.4
+   (src/3rdparty/squirrel), copyright (c) 2003-2009 Alberto Demichelis, under
+   the zlib licence, and an MD5 implementation (src/3rdparty/md5), copyright
+   (C) 1999, 2000, 2002 Aladdin Enterprises, under the zlib licence. The
+   build leaves out the network, PNG, LZO and TrueType parts.
+
+2. zlib (components/openttd/zlib, a git submodule) is copyright (C) 1995-2024
+   Jean-loup Gailly and Mark Adler, under the zlib licence.
+
+3. This port's own files (components/openttd/port, components/openttd/plugin,
+   main, pc, tests, tools) are copyright (c) 2026 Anne Jan Brouwer, under the
+   GNU General Public License, version 2 only, unless their first lines say
+   otherwise: usb_mouse.c and usb_mouse.h (MIT), ottd_font.h (CC0-1.0),
+   ottd_screen.c (GPL-2.0-or-later).
+
+4. The DOSBox OPL emulator (components/dbopl/dosbox) is copyright (C)
+   2002-2018 The DOSBox Team, under the GNU General Public License, version 2
+   or later. It was copied unchanged from libADLMIDI 117a2d7, with two
+   header files of libADLMIDI (components/dbopl/common), copyright (c)
+   2017-2026 Vitaly Novichkov, under the GNU Lesser General Public License,
+   version 2.1 or later. It plays the music.
+
+5. The instrument bank of the music (genmidi_freedoom.h) is the GENMIDI lump
+   of Freedoom 0.13.0 (https://freedoom.github.io), under the BSD 3-Clause
+   licence:
+
+     Copyright (c) 2001-2024 Contributors to the Freedoom project.
+     All rights reserved.
+
+   LICENSES/BSD-3-Clause.txt has the conditions and the disclaimer.
+
+6. tanmatsu-port-kit (port-kit, a git submodule) is copyright (c) 2026 Anne
+   Jan Brouwer and others, under the MIT licence, with parts under
+   BSD-2-Clause, CC0-1.0 and the Unlicense (its REUSE.toml).
+
+7. The badge's support package (badgeteam/badge-bsp and the components it
+   needs, fetched by the build) is under the MIT licence; Espressif's
+   components among them are under Apache-2.0.
+
+8. ESP-IDF v6.0.2 (Espressif Systems) is under the Apache License 2.0, with
+   parts under MIT (FreeRTOS), BSD licences (the C library) and ISC. The
+   compiler's runtime library (libgcc) is under GPL-3.0-or-later with the GCC
+   Runtime Library Exception 3.1.
+
+9. The icon (metadata/icon16.png, icon32.png, icon64.png) is OpenTTD's own
+   (media/ in the submodule), GPL-2.0-only.
+
+Not part of the app, but in the folder for the SD card:
+
+- OpenGFX 0.4.7 (data/opengfx), the graphics: GPL-2.0 (its license.txt).
+- OpenSFX 1.0.3 (data/opensfx), the sounds, changed for this port to
+  11025 Hz and 8 bits by tools/make-sfx.py: CC BY-SA 3.0, GPL-2.0-or-later
+  and CDDL 1.1, as its readme.txt lists for each sound.
+- OpenMSX 0.4.2 (gm/openmsx), the music: GPL-2.0 (its license.txt).
+
+This port is not made or endorsed by the OpenTTD team.

@@ -84,6 +84,10 @@ list(TRANSFORM zlib_srcs PREPEND ${HERE}/zlib/)
 
 add_library(ottd_engine STATIC EXCLUDE_FROM_ALL ${eng_srcs} ${GEN}/rev.cpp ${plugin_srcs} ${zlib_srcs})
 target_include_directories(ottd_engine PRIVATE ${UP}/src ${GEN} ${HERE}/port ${HERE}/port/plugin ${HERE}/zlib)
+# A release build does not read a test script.
+if(OTTD_RELEASE)
+    set_source_files_properties(${HERE}/port/plugin/tanmatsu_script.cpp PROPERTIES COMPILE_DEFINITIONS OTTD_RELEASE=1)
+endif()
 target_compile_definitions(ottd_engine PRIVATE UNIX NO_THREADS WITH_ZLIB NDEBUG _GNU_SOURCE
     "GLOBAL_DATA_DIR=ottd_host_dir()")
 if(OTTD_AI)

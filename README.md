@@ -1,56 +1,111 @@
 # OpenTTD for the Tanmatsu
 
-OpenTTD 1.0.5 (2010) on the Tanmatsu badge (ESP32-P4). Not published: a port in progress, see `NOTES.md`.
-`SCOUT.md` says why this release was chosen and what it costs.
+OpenTTD 1.0.5 (2010), the free transport game after Transport Tycoon Deluxe, on the Tanmatsu badge
+(ESP32-P4): build railways, roads, harbours and airports, and carry passengers and cargo at a profit. It
+uses the free sets OpenGFX, OpenSFX and OpenMSX: no file of the original game is needed.
 
-The app is small (10 AppFS pages). It loads the engine, `openttd.plg`, from the SD card into PSRAM and runs
-it there. The engine is the unchanged OpenTTD source of the tag `1.0.5` with four files of this port: a
-video driver, a sound driver, the operating system's side, and a test script.
+Not published yet: this is a build for a test play. `NOTES.md` has the state and the numbers, `SCOUT.md`
+says why this old release was chosen.
 
-State on 2026-12-26: on the badge it starts, shows the title, makes a new game, loads a 256x256 game of ten
-years with 20 MB of PSRAM free, saves, and changes between the two sizes. That was proven by scripts and
-frame dumps with nobody at the badge: the keys, the mouse and the sound are not yet tried by a person.
+## What you get
 
-## What is in and what is not
+- The whole game of 1.0.5 on the 800x480 screen, with sound effects and music.
+- The built-in keyboard alone is enough; a USB mouse makes it much easier.
+- Saved games and settings on the SD card.
+- Up to two computer players, when you put their scripts on the card.
+- Not in: network play, the in-game content download, PNG heightmaps and screenshots, TrueType fonts,
+  other languages than English.
 
-- In: the game with the 8-bit blitter at 800x480 or at 400x240 doubled, save and load, the built-in
-  keyboard, a USB mouse and keyboard.
-- In but not proven: sound effects, when the folder `data/opensfx` is on the card.
-- A build option, off by default: the computer players (`make build AI=1`; their scripts and
-  `ai/compat_*.nut` go in `ai/` on the card).
-- Not in: network play, music, PNG heightmaps and screenshots, TrueType fonts.
+## Install
 
-## The SD card
+1. Install the app (the app repository, or `make install`).
+2. Copy the folder `openttd` of the release to the SD card, so that the card has `/openttd/openttd.plg`,
+   `/openttd/data`, `/openttd/gm` and `/openttd/lang`. `openttd.plg` is the game's engine: it belongs to
+   one build of the app, so replace it when you update the app.
+3. Start OpenTTD. The first start takes about 10 seconds.
 
-One folder, `/openttd`:
+Without the folder the app says which files are missing and returns to the launcher on a key.
 
-| Path | What | From |
-|---|---|---|
-| `openttd.plg` | the engine, of the same build as the app | `build/tanmatsu/` |
-| `data/openttdd.grf`, `openttdw.grf`, `opntitle.dat`, `no_sound.obs` | OpenTTD's own files | the submodule's `bin/data` |
-| `data/opengfx/` | the graphics set OpenGFX **0.4.7** (GPL-2.0) | https://cdn.openttd.org/opengfx-releases/0.4.7/ |
-| `data/opensfx/` (optional) | the sounds: OpenSFX 1.0.3 made smaller by `tools/make-sfx.py` | https://cdn.openttd.org/opensfx-releases/1.0.3/ |
-| `gm/no_music.obm` | the music set without music | the submodule's `bin/gm` |
-| `lang/english.lng` | the texts | made by the build |
-| `openttd.cfg` | the settings | `tools/openttd.cfg` the first time |
-| `save/` | the saved games | the game |
-
-`tools/make-card.sh <unpacked OpenGFX> <build>/esp-idf/openttd/gen <out>/openttd` puts the folder together.
-OpenGFX 8.0 does not work with this version of the game: it stops at the start. No file of the original
-Transport Tycoon is needed.
+Everything the game writes stays in `/openttd` on the card: `openttd.cfg` (the settings), `save/` (the
+saved games), `volume.txt`, and in a debug build `ottd-log.txt`.
 
 ## Keys
 
-A USB mouse is the pointer. Without one: Fn with the arrows moves the pointer, and the keys below the space
-bar are the left (first) and right (third) mouse button. The arrows alone scroll the map. Fn with F1 to F6
-is F7 to F12. Hold Tab for fast forward. The power button is the game's Exit; a second press leaves at
-once. The other keys are OpenTTD's own.
+With a USB mouse: the left button selects, the right button held scrolls the map, the wheel zooms.
+
+Without a mouse: hold **Fn** and press the arrows to move the pointer. The space bar has three keys: the
+left one is the left mouse button, the right one is the right mouse button, the middle one is Space.
+
+| Key | Does |
+|---|---|
+| Arrows | scroll the map |
+| Fn + arrows | move the pointer |
+| Space bar, left and right key | left and right mouse button |
+| F1 | pause |
+| F2 to F6 | game options, save and load, map, towns, subsidies |
+| Fn + F1 to F6 | F7 to F12: stations, finances, company, graphs, league table, industries |
+| Fn + Backspace | Delete |
+| Tab, held | fast forward |
+| Volume keys | louder and quieter, in steps of 5; kept for the next start |
+| ` (backquote) | the game's console |
+| Power button | the game's Exit question; a second press leaves at once |
+
+The other keys are OpenTTD's own: letters in text fields, Enter, Esc, Ctrl and Shift with the mouse buttons.
+
+## Good to know
+
+- **Speed.** A game on a 256x256 map with a thousand vehicles runs at full speed. While the map scrolls the
+  game keeps its speed and shows fewer pictures a second. Fast forward is 1.5 to 3 times the normal speed.
+- **Screen size.** 800x480 by default. "Game options", "Screen resolution" also offers 400x240, shown
+  doubled: everything is twice as large, but the toolbar loses buttons and some windows do not fit.
+- **Map size.** 256x256 is the default and was tried with a thousand vehicles. Larger maps were not tried
+  on the badge; a 64x64 or 128x128 map starts faster.
+- **Autosave** is off: a save takes 2 to 3 seconds, in which the game stands still. Save by hand (F3).
+- **Text.** The rows of some windows (the finances) stand close together. That is this old version of the
+  game with OpenGFX; it is the same on a PC.
+- **Music.** The songs of OpenMSX are played by an emulated FM chip (OPL3), as a sound card of 1994 would:
+  not the sound of a modern General MIDI synthesizer. The music window of the game chooses songs and volume.
+- **Computer players.** None by default. Put AI scripts (`.tar` files) in `/openttd/ai` and their
+  libraries in `/openttd/ai/library`, then set "Number of competitors" in the difficulty window; more than
+  2 becomes 2. AIs made for OpenTTD 0.7 or 1.0 work: get them from https://bananas.openttd.org (choose a
+  version of 2010 or older), since the game's own download window needs a network and is not in this
+  build. PathZilla 6 and AdmiralAI 25 were tried. A game with computer players takes longer to load.
+- **Leaving.** Save first: the power button asks, and a second press leaves without saving.
+
+## The SD card folder
+
+| Path | What | From |
+|---|---|---|
+| `openttd.plg` | the engine, of the same build as the app | `build/tanmatsu-release/` |
+| `data/openttdd.grf`, `openttdw.grf`, `opntitle.dat`, `no_sound.obs` | OpenTTD's own files | the submodule's `bin/data` |
+| `data/opengfx/` | the graphics set OpenGFX **0.4.7** (GPL-2.0) | https://cdn.openttd.org/opengfx-releases/0.4.7/ |
+| `data/opensfx/` | the sounds: OpenSFX 1.0.3 made smaller by `tools/make-sfx.py` | https://cdn.openttd.org/opensfx-releases/1.0.3/ |
+| `gm/openmsx/` | the music set OpenMSX 0.4.2 (GPL-2.0) | https://cdn.openttd.org/openmsx-releases/0.4.2/ |
+| `gm/no_music.obm` | the music set without music | the submodule's `bin/gm` |
+| `lang/english.lng` | the texts | made by the build |
+| `ai/compat_0.7.nut`, `ai/compat_1.0.nut` | what every computer player needs | the submodule's `bin/ai` |
+| `openttd.cfg` | the settings | `tools/openttd.cfg` the first time |
+
+`tools/make-card.sh <unpacked OpenGFX> <build>/esp-idf/openttd/gen <out>/openttd [<unpacked OpenMSX>]` puts
+the folder together; `tools/make-sfx.py` makes `data/opensfx`. Without `data/opensfx` the game is silent;
+without `gm/openmsx` it has no music. OpenGFX 8.0 does not work with this version of the game: it stops at
+the start.
+
+## How it works
+
+The app is small (11 AppFS pages). It loads the engine, `openttd.plg` (2.3 MB), from the SD card into PSRAM
+and runs it there. The engine is the unchanged OpenTTD source of the tag `1.0.5` with five files of this
+port: a video driver, a sound driver, a music driver, the operating system's side, and a test script. The
+app has the screen, the keys, the mouse, the sound output and the music synthesizer: a MIDI player of this
+port (`port/app/ottd_midi.c`) on the DOSBox OPL3 emulator with the instrument bank of Freedoom.
 
 ## Build
 
 ```
 git submodule update --init
 make build NINJA_FLAGS=-j1     # build/tanmatsu/application.bin and openttd.plg
+make build RELEASE=1           # build/tanmatsu-release: no log, console or test script
+make build AI=0                # build/tanmatsu-noai: without the computer players
 make install                   # the app, over badgelink; never over a serial port
 ```
 
@@ -58,17 +113,25 @@ Needs ESP-IDF v6.0.2 (its path in `.IDF_PATH`) and a C++ compiler for this machi
 The plugin belongs to one build of the app: after every build, copy `openttd.plg` to the card again.
 
 `pc/build.sh` builds the engine's side for a PC, with `pc/pc_host.c` in place of the app: no window, the
-test script drives it and saves pictures.
+test script drives it and saves pictures. `pc/build-midi2wav.sh` builds `host/pc/midi2wav`, which writes a
+song as the badge plays it to a WAV file.
 
 ## A test with nobody at the badge
 
 `/sd/openttd/script.txt` is read at the start and removed; `port/plugin/tanmatsu_script.cpp` lists its
 commands (`console newgame 1`, `shot name`, `stats label`, `size 400 240`, `quit`). A debug build leaves
 for the launcher after 300 s, or the number of seconds in `/sd/openttd/autotest.txt`, unless a key or a
-mouse button says that a person plays. The log is `/sd/openttd/ottd-log.txt`.
+mouse button says that a person plays. The log is `/sd/openttd/ottd-log.txt`. A release build reads no
+script and has no time limit.
+
+`tests/make-input-script.py` writes the script that feeds the keyboard's, the mouse's and the volume keys'
+own events through the app's input code; `tests/make-music-test.py` writes a song for a microphone.
 
 ## Licence
 
-OpenTTD is GPL-2.0-only, and so are this port's own files unless their first lines say otherwise. The
-question of GPL-2.0-only code linked with ESP-IDF (Apache-2.0) is open: `NOTES.md`, "The licence record".
+OpenTTD is under the GNU General Public License, version 2 only, and so are this port's own files unless
+their first lines say otherwise. `LICENSE` lists every part with its licence, `LICENSES/` has the texts,
+and `metadata/LICENSE` is both together, for the package. Two questions are open and are the owner's to
+answer before a release: `NOTES.md`, "The licence record".
+
 This port is not made or endorsed by the OpenTTD team.

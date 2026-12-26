@@ -23,6 +23,7 @@
 #include "core/math_func.hpp"
 #include "network/network.h"
 #include "video/video_driver.hpp"
+#include "settings_type.h"
 #include "ottd_host.h"
 #include "tanmatsu_script.h"
 
@@ -449,6 +450,24 @@ static void PollEvents()
 
 /* ---- The loop ---- */
 
+/* At most this many computer players: with more the game is under its speed
+ * on this machine (NOTES.md: seven in a busy game, 36 to 82 ms a tick). The
+ * difficulty window still offers more; what it sets becomes this. */
+static const byte MAX_COMPETITORS = 2;
+
+static void LimitCompetitors()
+{
+	if (_settings_newgame.difficulty.max_no_competitors > MAX_COMPETITORS) {
+		_settings_newgame.difficulty.max_no_competitors = MAX_COMPETITORS;
+	}
+	if (_game_mode != GM_MENU && _settings_game.difficulty.max_no_competitors > MAX_COMPETITORS) {
+		_settings_game.difficulty.max_no_competitors = MAX_COMPETITORS;
+	}
+}
+
+/* Ticks without a picture, for the script's stats. */
+uint _not_drawn;
+
 void VideoDriver_Tanmatsu::MainLoop()
 {
 	uint32 cur_ticks = (uint32)(ottd_host_time_us() / 1000);
@@ -459,6 +478,7 @@ void VideoDriver_Tanmatsu::MainLoop()
 	TanmatsuScriptLoad();
 
 	uint32 last_shown = 0;
+	uint skipped = 0;
 	bool show = true;
 	for (;;) {
 		uint32 prev_cur_ticks = cur_ticks; // to check for wrapping
@@ -478,7 +498,16 @@ void VideoDriver_Tanmatsu::MainLoop()
 		if (cur_ticks >= next_tick || (_fast_forward && !_pause_mode) || cur_ticks < prev_cur_ticks) {
 			_realtime_tick += cur_ticks - last_cur_ticks;
 			last_cur_ticks = cur_ticks;
-			next_tick = cur_ticks + 30;
+			/* The next tick is due 30 ms after this one was due, not after it
+			 * began: a tick that took longer is made up for. A tick that
+			 * begins a whole tick late is not drawn (at most two in a row),
+			 * so the game keeps its speed while the view scrolls and the
+			 * pictures become fewer. More than three ticks behind (a slow
+			 * card, computer players): no catching up. */
+			bool fast = _fast_forward && !_pause_mode;
+			bool late = !fast && cur_ticks >= prev_cur_ticks && cur_ticks - next_tick >= 30;
+			next_tick += 30;
+			if (fast || cur_ticks < prev_cur_ticks || cur_ticks - next_tick >= 90) next_tick = cur_ticks + 30;
 
 			bool old_ctrl_pressed = _ctrl_pressed;
 			_ctrl_pressed  = _ctrl_l || _ctrl_r;
@@ -488,7 +517,11 @@ void VideoDriver_Tanmatsu::MainLoop()
 
 			/* In fast forward a tick is shorter than a picture: the game is
 			 * drawn and shown at the normal pace, not after every tick. */
-			show = !(_fast_forward && !_pause_mode) || cur_ticks - last_shown >= 30;
+			show = fast ? cur_ticks - last_shown >= 30 : !(late && skipped < 2);
+			skipped = show ? 0 : skipped + 1;
+			if (!show) _not_drawn++;
+
+			LimitCompetitors();
 
 			int64 t0 = ottd_host_time_us();
 			GameLoop();
