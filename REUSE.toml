@@ -1,0 +1,18 @@
+version = 1
+
+# tanmatsu-openttd. Source files carry their own SPDX header; this file
+# covers what cannot carry one.
+
+[[annotations]]
+path = ["README.md", "NOTES.md", "SCOUT.md", "REUSE.toml", ".gitignore", ".gitmodules", "tools/openttd.cfg", "scout/patches/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Anne Jan Brouwer"
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# The build scaffolding, from tanmatsu-port-kit's example, which has it from
+# Nicolai Electronics' tanmatsu-template (CC0-1.0).
+[[annotations]]
+path = ["dependencies.lock", "partition_tables/**", "sdkconfigs/**"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2024 Nicolai Electronics", "2026 Anne Jan Brouwer"]
+SPDX-License-Identifier = "CC0-1.0"

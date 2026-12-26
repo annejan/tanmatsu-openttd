@@ -218,6 +218,12 @@ static bool _pointer_arrow[4];  ///< left, up, right, down: held with Fn (moves 
 static int64 _pointer_at;       ///< When the pointer last moved by the arrows
 static float _pointer_speed, _pointer_rest_x, _pointer_rest_y;
 
+/* The badge's keyboard does not repeat a held key. Backspace, Delete and the
+ * arrows repeat here: after 400 ms, then every 100 ms, one at a time. */
+static uint32 _repeat_code;     ///< The scancode that is held; 0: none
+static uint32 _repeat_key;      ///< What HandleKeypress() got for it
+static int64 _repeat_at;        ///< When it is sent again
+
 static void MovePointer(int dx, int dy)
 {
 	if (dx == 0 && dy == 0) return;
@@ -315,6 +321,7 @@ static void Scancode(uint32 scancode)
 		}
 		_arrow[arrow] = down;
 	}
+	if (!down && code == _repeat_code) _repeat_code = 0;
 	if (!down || code >= lengthof(_set1)) return;
 
 	if (_fn && code >= SC_F1 && code <= SC_F6) {
@@ -330,7 +337,23 @@ static void Scancode(uint32 scancode)
 	if (ctrl)  key |= WKC_CTRL;
 	if (alt)   key |= WKC_ALT;
 	uint32 character = (ctrl || alt) ? 0 : (uint8)(shift ? map.shifted : map.plain);
+	if (arrow >= 0 || map.key == WKC_BACKSPACE || map.key == WKC_DELETE) {
+		_repeat_code = code;
+		_repeat_key = (key << 16) + character;
+		_repeat_at = ottd_host_time_us() + 400000;
+	} else {
+		_repeat_code = 0;
+	}
 	HandleKeypress((key << 16) + character);
+}
+
+static void RepeatKey()
+{
+	if (_repeat_code == 0) return;
+	int64 now = ottd_host_time_us();
+	if (now < _repeat_at) return;
+	_repeat_at = now + 100000;
+	HandleKeypress(_repeat_key);
 }
 
 void TanmatsuScancode(uint32 scancode)
@@ -379,6 +402,7 @@ static void PollEvents()
 		}
 	}
 	PointerByKeys();
+	RepeatKey();
 }
 
 /* ---- The loop ---- */
