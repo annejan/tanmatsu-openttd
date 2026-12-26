@@ -90,11 +90,19 @@ void ottd_host_frame_stats(unsigned n, unsigned t_us, unsigned d_us) {
 static void (*audio_fill)(int16_t* samples, int frames);
 static volatile bool audio_on;
 static uint32_t      audio_frames;
+static volatile int  audio_peak;
 
 static void audio_cb(int16_t* samples, int frames) {
     if (audio_on) {
         audio_fill(samples, frames);
         audio_frames += (uint32_t)frames;
+        // The loudest sample, for the heartbeat: tells a silent mixer from a silent speaker.
+        int peak = audio_peak;
+        for (int i = 0; i < frames * 2; i += 8) {
+            const int v = samples[i] < 0 ? -samples[i] : samples[i];
+            peak        = v > peak ? v : peak;
+        }
+        audio_peak = peak;
     } else {
         memset(samples, 0, (size_t)frames * 4);
     }
@@ -239,8 +247,9 @@ static void heartbeat_extra(char* text, size_t size) {
              (unsigned)(v.convert_us / p), (unsigned)(v.wait_us / p));
     if (audio_on) {
         const size_t used = strlen(text);
-        snprintf(text + used, size - used, "; %u sound frames", (unsigned)audio_frames);
+        snprintf(text + used, size - used, "; %u sound frames, loudest %d", (unsigned)audio_frames, audio_peak);
         audio_frames = 0;
+        audio_peak   = 0;
     }
     ticks = tick_us = draw_us = 0;
     tpk_sdlog_sync();

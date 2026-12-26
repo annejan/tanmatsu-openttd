@@ -27,13 +27,31 @@ local commits only, no remote.
    too (MIT), `ottd_font.h` too (CC0).
 3. **The AI is left out** of this build (`OTTD_AI` in `components/openttd/CMakeLists.txt`): 0.43 MB of code,
    and in the scout seven AIs took 14 MB of heap with no limit. A game is then the player alone.
-4. **No sound and no music yet**: the null drivers, the sets NoSound and NoMusic. OpenSFX 0.2.3 is under
-   Creative Commons Sampling Plus 1.0, not a free-software licence; OpenMSX is GPL-2.0 and is MIDI, which
-   needs a synthesizer that the engine does not have.
+4. **Sound is written and not proven; no music.** The sound driver runs on the badge (44,100 frames a second
+   go to the codec) and on the PC the mixer gives samples for the button beep and the vehicles. The host's
+   microphone heard no difference in run 5, at volume 50: a person must listen. The volume is fixed at 50 in
+   `ottd_app.c`; the volume keys are not handled. The sound set on the card is a copy of OpenSFX 1.0.3 at
+   11025 Hz and 8 bits (`tools/make-sfx.py`, 1.7 MB in place of 13 MB, because 1.0.5 reads a sound from the
+   card each time it plays): OpenSFX 1.0.3 says CC BY-SA 3.0 (its `.obs` also names GPLv2 and CDDL 1.1 for
+   parts; `readme.txt` has the list), so a release must ship the changed copy under that licence with a line
+   on the change, or ship the original 13 MB. OpenMSX is GPL-2.0 and is MIDI, which needs a synthesizer that
+   the engine does not have: the set NoMusic is on the card.
 5. **The engine is a plugin on the card** because AppFS had 15 pages free and the whole game as one app needs
    about 36. With room in AppFS it could be one ordinary app (a CMake change, no code change).
 6. The port kit submodule points at `c2030ba` of `~/Projects/tanmatsu-port-kit`; check that this commit is
    on GitHub before the repository is published.
+7. **Keys, the pointer by keys and the USB mouse are not proven on the badge.** Nobody was at the badge: the
+   script gave clicks and scancodes inside the engine, which does not pass the app's input task. The log of
+   run 1 shows that the USB mouse was found ("Mouse layout: report id 1, 5 buttons").
+8. **800x480 is the size in `openttd.cfg`.** Both sizes are in the game's own list (Game Options). At
+   400x240 the toolbar loses buttons and the windows of 1.0.5 that are wider than 400 do not fit; at 800x480
+   everything fits and only scrolling in a busy game is below full speed. To decide by eye.
+9. **The text rows of some windows touch** (the finances window in `host/badge/run3/busy.png`): the letters
+   of OpenGFX 0.4.7 are taller than the 10 pixels a row that 1.0.5 gives them. The PC reference build shows
+   the same. An older OpenGFX of 2010 may fit; not tried.
+10. **Start-up is 8 to 9 s and a new game or a load 7 to 13 s**, with the start screen's text on the panel
+   and no progress. 40% of the start was waiting for the card.
+11. A release build (`RELEASE=1`) has not been made or run; all runs were the debug build with a time limit.
 
 ## The licence record
 
@@ -115,6 +133,11 @@ claim is made only on a plain "claim: free".
 | 1 | 2026-12-26 03:10 to 03:15 | 16 data files (6.1 MB) and `openttd.plg` up in about 3 minutes; app `d3764a6c6` (10 pages) installed; `script1.txt`: title, new game 64x64, 300 ticks | Ran at the first try. Title screen and game proven by frame dumps (`host/badge/run1/*.png`). App deleted, badge left in BadgeLink mode. |
 | 2 | 03:35 to 03:40 | app `ef7fc9a06`-before (rows on two cores), `script2.txt`: title, new 256x256 game, scroll, fast forward, save, load, 400x240, back | All steps ran; 55 s. Pictures in `host/badge/run2`. |
 | 3 | 03:46 to 03:51 | app `f2849872b` (4 KB file buffer, not aligned: no gain), the scout's save of a 256x256 game after 10 years with AI companies, `script3.txt` | Loads and plays. Pictures and the profile in `host/badge/run3`. |
+| 4 | 03:58 to 04:03 | app `a4da73cb5`: engine at `-O2`, file buffers at a multiple of 64, recolouring; a small OpenSFX on the card; `script4.txt` (script 3 and 6 s of button clicks) | Ran. No sound: the engine had taken NoSound (see the lessons). |
+| 5 | 04:09 to 04:13 | app `3128cab43`: changed pixels by row, pictures at the normal pace in fast forward, `-S OpenSFX`, volume 50 | Ran. The microphone heard no difference (-62.5 dBFS before and during): sound is NOT proven. |
+
+At 04:12 the coordinator set an order for the badge (rct, picodrive, rr, rct, then this port); run 5 was
+claimed at 04:09 on a plain "free" and released at 04:13.
 
 Numbers of run 1 (on the badge, debug build, `-Os`, one core converts):
 
@@ -154,6 +177,31 @@ with AI companies (214 KB; the AIs do not run in this build, their vehicles do):
   recolouring of only the changed colours (run 4).
 - Profile of the start (12 s): 40% waiting for the card in `fread`, one sector a command
   (`sdmmc_read_sectors`, not `sdmmc_read_sectors_dma`): the C library's buffer is not at a multiple of 64.
+
+Numbers of runs 4 and 5 (debug build of the app, engine at `-O2`), the same busy 256x256 save:
+
+| | run 3, `-Os` | run 4, `-O2` | run 5, and pixels by row |
+|---|---|---|---|
+| Start of the engine to the script | 8.9 s | 9.6 s (with the sound set's check) | 8.3 s |
+| Load of the save | 13.4 s | 12.5 s | 12.1 s |
+| 800x480 at rest, game a tick | 17.8 ms | 11.6 ms | 11.5 ms |
+| 800x480 scrolling down, a tick in all | 51.7 ms | 43.8 ms | 46.2 ms |
+| of which game, drawing | 17.3, 24.3 ms | 11.7, 21.6 ms | 11.7, 21.9 ms |
+| Fast forward, 600 ticks | 20.4 s | 18.6 s | 12.1 s |
+| 400x240 at rest, game and drawing | 14.4, 4.7 ms | 9.3, 3.9 ms | 9.4, 3.8 ms |
+| 400x240 scrolling, 60 ticks | 1854 ms | 1809 ms | 1819 ms |
+| Save (195 KB) | 2.4 s | 2.6 s | 2.4 s |
+
+- The game is at full speed (30 ms a tick) at rest in both sizes, and while the view scrolls at 400x240. At
+  800x480 the game runs at about two thirds of its speed for as long as the view scrolls (22 pictures a
+  second). Fast forward is 1.5 times the normal speed in this game; an empty game was 3 times in run 2.
+- A picture at rest in the busy view is 100,000 to 200,000 changed pixels of 384,000: the changed pixels of
+  a row are one span, and two vehicles far apart in the same rows make the whole row a span.
+- The aligned file buffers did not make the start shorter (8.3 to 9.6 s in all runs). Not looked into
+  further: where the start's time goes after this change is not measured.
+- PSRAM free in play 20.3 MB with the engine at `-O2` (2.19 MB of the 2.56 MB area); internal 336 KB.
+- Profile of the scrolling part of run 4 (2.2 s): conversion 22%, `memmove` and `memcpy` 9% (the engine moves
+  the picture), `AllocSprite` 5.5% (the sprite cache of 4 MB is searched for room).
 
 ## Build list
 
@@ -239,3 +287,56 @@ with AI companies (214 KB; the AIs do not run in this build, their vehicles do):
   network files compile with the bare `riscv32-esp-elf` toolchain: 43 of 502 files of OpenTTD 16.0 failed
   on `sys/ioctl.h` without it, and the size came out 1.3 MB too low. Source: `scout/rv32-stubs/`.
   Badge: no. Belongs: choosing.md, next to the code-size scout.
+- A macro on a C library function in a forced header (`-include`) does not last in C++: `<cstdio>` has
+  `#undef fopen`, and the engine's own header had `#define fopen(file, mode) fopen(OTTD2FS(file), mode)`,
+  which replaced it without an error under `-w`. The build was "done" twice with no change in the object
+  (`nm` on `fileio.cpp.obj` still showed `U fopen`). The linker's `--wrap=fopen` on the plugin's link does it
+  with no header. Source: `components/openttd/plugin/link_plugin.py`, `port/plugin/tanmatsu_os.cpp`.
+  Badge: yes (run 4 used it). Belongs: build-traps.md.
+- `-D` of a libc function on the command line (`-Dfprintf=...`) breaks `<cstdio>` (`using ::fprintf`); a
+  second forced header for that one file, included after `<cstdio>`, works. Source:
+  `port/plugin/ottd_debug_prefix.h`. Badge: no. Belongs: build-traps.md.
+- CMake removes a repeated `-include` from `target_compile_options` (two forced headers became
+  `-include a.h b.h`, "cannot specify -o with -c and multiple files"): write each as
+  `"SHELL:-include path"`. A source file's `COMPILE_OPTIONS` property does not take `SHELL:`; use the
+  `COMPILE_FLAGS` string there. Source: `components/openttd/CMakeLists.txt`. Badge: no. Belongs:
+  build-traps.md.
+- An engine that lives on the card as a PSRAM plugin has no reason to be built at `-Os`: its size is not the
+  app partition's. OpenTTD at `-Os -msave-restore` had the map's one-line accessors as real calls
+  (`GetTileType` 3.3% of the samples, `__riscv_save`/`__riscv_restore` 6.6%); at `-O2 -mno-save-restore` the
+  game part of a tick went from 17.8 to 11.6 ms, for 332 KB more code (906 to 1238 KB). Source: runs 3 and 4
+  above. Badge: yes. Belongs: performance.md, next to the RCT2 `-O2` lesson; psram-plugin notes.
+- An 8-bit game with palette animation makes every picture a whole one if a palette change marks the whole
+  picture changed: 10 ms of conversion a picture, 27% of the game task in the profile. After a change of
+  colours from number `low` up, only the pixels of those colours need a new value: read the 8-bit picture
+  four bytes at a time, test "any byte >= low" with `((w & 0x7F7F7F7F) + (0x80 - (low - 128)) * 0x01010101)
+  & w & 0x80808080`, and write only where it hits. Source: `port/app/ottd_video.c`, `recolour_rows`. Badge:
+  yes (runs 4 and 5; its own time was not measured apart). Belongs: performance.md, display.
+- The conversion of 800x480 from 8 bits to RGB565, both in PSRAM, is bound by the PSRAM and not by the
+  core: 12.6 ms on one core, 10 ms on two. Fewer pixels is the gain, not more cores. Source: runs 1 and 2.
+  Badge: yes. Belongs: performance.md, display.
+- A start-up profile shows "ready" samples at `esp_crosscore_int_send` called from `vPortYield`: that is the
+  game task in `vTaskDelay(1)`, sampled at the tick that woke it. It is idle time, not work. Source: run 2's
+  profile (24% there, in a script that waited). Badge: yes. Belongs: the profiler's notes in testing.md.
+- A statistic "since the last stats line" in a test script includes a frame dump taken in between (2.5 s for
+  800x480 to the card): scroll-left read 87 ms a tick, the truth was 52. Take the stats line before the
+  dump. Source: runs 3 to 5, `busy-scroll-left` against `busy-scroll-down`. Badge: yes. Belongs: testing.md.
+- OpenTTD 1.0.5 takes, of two base sound sets without a missing file, the first it finds, and NoSound has no
+  file to miss: with OpenSFX on the card it still played nothing. `-S OpenSFX` names the set. A PC host that
+  asks the mixer for samples and prints the loudest found it in one run, after a badge run with a
+  microphone had only said "silence". Source: `pc/pc_host.c`, `port/plugin/tanmatsu_os.cpp`. Badge: no.
+  Belongs: audio.md (prove the mixer's output on the PC before a badge slot); choosing.md, OpenTTD notes.
+- OpenTTD 1.0.5 needs a music set to start ("Failed to find a music set"): `gm/no_music.obm` from its own
+  `bin/gm`. A global debug level (`-d 1`) writes desync dumps (`dmp_cmds_*.sav`) to the card; give levels
+  by name. OpenGFX 8.0 crashes 1.0.5; 0.4.7 works. Source: this port's first PC runs. Badge: no. Belongs:
+  choosing.md, OpenTTD notes.
+- `fs_mkdir` of a new top folder on the card answered "Receive timed out", and the folder was there: the
+  mkdirs of its sub-folders right after it worked. Check with `fs_list` before a retry. Source: run 1.
+  Badge: yes. Belongs: the tanmatsu skill, badgelink notes.
+- The claim file `~/.local/state/tanmatsu-badge/claim.json` can be watched from a shell loop (holder,
+  expires) to wait for a free badge without MCP calls; a worker that uploads in parts frees and claims
+  again within seconds, so "free" must last some seconds before it counts. Source: this session. Badge: yes.
+  Belongs: the tanmatsu skill, sharing the badge.
+- `badge_look` at night gives a black picture and `badge_listen` could not tell a short beep at volume 50
+  from the room (-62.5 dBFS both): neither proves a port with the owner asleep. Frame dumps and a
+  loudest-sample number in the heartbeat do. Source: runs 3 and 5. Badge: yes. Belongs: testing.md.
