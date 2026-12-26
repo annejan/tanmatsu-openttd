@@ -50,6 +50,11 @@ void ottd_host_test_tone(int hz);
 
 // The game's folder, without a slash at its end: "/sd/openttd" on the badge.
 const char* ottd_host_dir(void);
+// The folder with the game's data that came with the app, or NULL when there
+// is none: "/sd/apps/com.annejan.openttd" on the badge, where the app
+// repository puts it. The engine looks there first and then in the game's
+// folder; it writes only in the game's folder.
+const char* ottd_host_data_dir(void);
 // One line to the log.
 void    ottd_host_log(const char* line);
 // A message for the player, shown when the engine stops on an error.

@@ -7,6 +7,7 @@
 // files in <folder>/shots.
 
 #define _GNU_SOURCE
+#include "ottd_first_run.h"
 #include "ottd_host.h"
 #include "ottd_input_map.h"
 #include "ottd_music.h"
@@ -85,6 +86,13 @@ void ottd_host_test_tone(int hz) {
 const char* ottd_host_dir(void) {
     const char* dir = getenv("OTTD_DIR");
     return dir != NULL ? dir : ".";
+}
+
+// OTTD_DATA_DIR: the folder of the data that came with the app, as the app
+// repository installs it on the badge.
+const char* ottd_host_data_dir(void) {
+    const char* dir = getenv("OTTD_DATA_DIR");
+    return dir != NULL && ottd_data_in(dir) ? dir : NULL;
 }
 
 static void (*audio_fill)(int16_t* samples, int frames);
@@ -211,5 +219,14 @@ void ottd_host_audio_stop(void) {
 }
 
 int main(void) {
+    // As the app does before it starts the engine.
+    if (ottd_host_data_dir() == NULL && !ottd_data_in(ottd_host_dir())) {
+        fprintf(stderr, "pc: The game's files are missing.\n");
+        return 2;
+    }
+    if (!ottd_first_run(ottd_host_dir())) {
+        fprintf(stderr, "pc: The game's folder cannot be written.\n");
+        return 2;
+    }
     return ottd_engine_main();
 }

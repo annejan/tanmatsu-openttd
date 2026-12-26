@@ -17,20 +17,28 @@ uses the free sets OpenGFX, OpenSFX and OpenMSX: no file of the original game is
 
 ## Install
 
-1. Install OpenTTD from the app repository on the badge. That also installs the game's engine,
-   `openttd.plg`, in `/apps/com.annejan.openttd` on the SD card.
-2. Download `openttd-card.zip` from the release on GitHub and unpack it on the SD card, so that the card
-   has `/openttd/data`, `/openttd/gm` and `/openttd/lang`. It holds OpenTTD's own data files and the free
-   sets OpenGFX, OpenSFX and OpenMSX. When you update, keep your own `openttd.cfg`: the zip has a first one.
-3. Start OpenTTD. The first start takes about 10 seconds.
+Install OpenTTD from the app repository on the badge and start it: there is nothing to copy. The first
+start takes about 10 seconds.
 
-The zip also has `openttd.plg`, for an app installed by hand (`make install`): the engine belongs to one
-build of the app, and the app takes the one that the app repository installed first.
+The app repository installs the app, and beside it, in `/apps/com.annejan.openttd` on the SD card, the
+game's engine (`openttd.plg`), OpenTTD's own data files and the free sets OpenGFX, OpenSFX and OpenMSX:
+58 files, 11 MB. An update replaces that folder.
 
-Without the folder the app says which files are missing and returns to the launcher on a key.
+Everything that you or the game write is in another folder, `/openttd` on the card, which no update
+touches: `openttd.cfg` (the settings), `save/` (the saved games), `volume.txt`, and in a debug build
+`ottd-log.txt`. The app makes that folder and a first `openttd.cfg` at the first start, and never replaces
+an `openttd.cfg` that is there.
 
-Everything the game writes stays in `/openttd` on the card: `openttd.cfg` (the settings), `save/` (the
-saved games), `volume.txt`, and in a debug build `ottd-log.txt`.
+### Without the app repository
+
+The release on GitHub has `openttd-tanmatsu.bin` and `openttd-card.zip`. Unpack the zip on the SD card: it
+makes the folder `/openttd` with the same files (`data`, `gm`, `lang`, `ai`, `openttd.plg`) and no
+`openttd.cfg`, so it is safe over an older copy. Install the app with badgelink (`make install`, or
+`badgelink appfs upload`). The engine belongs to one build of the app: take both from the same release.
+
+The game looks for its data in `/apps/com.annejan.openttd` first and then in `/openttd`. Your own files (a
+computer player in `/openttd/ai`, a NewGRF in `/openttd/data`) are found in both cases. When the data is in
+neither folder, the app says so and returns to the launcher on a key.
 
 ## Keys
 
@@ -87,10 +95,11 @@ The other keys are OpenTTD's own: letters in text fields, Enter, Esc, Ctrl and S
 | `gm/no_music.obm` | the music set without music | the submodule's `bin/gm` |
 | `lang/english.lng` | the texts | made by the build |
 | `ai/compat_0.7.nut`, `ai/compat_1.0.nut` | what every computer player needs | the submodule's `bin/ai` |
-| `openttd.cfg` | the settings | `tools/openttd.cfg` the first time |
+| `SOURCES.txt` | what each part is, its licence and where its source is | `tools/make-release-card.sh` |
 
-`tools/make-release-card.sh <build folder> openttd-card.zip` downloads the sets and makes the zip of a
-release; `tools/make-card.sh` and `tools/make-sfx.py` are its two steps. Without `data/opensfx` the game is silent;
+`tools/make-release-card.sh <build folder> openttd-card.zip <downloads>` downloads the sets and their
+sources and makes the zip of a release; `tools/make-store.py` makes the app repository's entry from that
+zip, with every file as an asset; `tools/make-card.sh` and `tools/make-sfx.py` are its two steps. Without `data/opensfx` the game is silent;
 without `gm/openmsx` it has no music. OpenGFX 8.0 does not work with this version of the game: it stops at
 the start.
 

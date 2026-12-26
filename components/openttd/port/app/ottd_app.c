@@ -23,6 +23,7 @@
 #include "freertos/idf_additions.h"
 #include "freertos/task.h"
 #include "ottd_app.h"
+#include "ottd_first_run.h"
 #include "ottd_host.h"
 #include "ottd_music.h"
 #include "ottd_tanmatsu.h"
@@ -48,6 +49,14 @@ static char          engine_error[400];
 
 const char* ottd_host_dir(void) {
     return OTTD_GAME_DIR;
+}
+
+const char* ottd_host_data_dir(void) {
+    static int there = -1;
+    if (there < 0) {
+        there = ottd_data_in(OTTD_STORE_DIR);
+    }
+    return there ? OTTD_STORE_DIR : NULL;
 }
 
 void ottd_host_log(const char* line) {
@@ -340,10 +349,14 @@ static void game_main(void* arg) {
     (void)arg;
     game_task = xTaskGetCurrentTaskHandle();
     tpk_heartbeat_watch_stack(game_task);
-    if (!exists(OTTD_GAME_DIR "/data/openttdd.grf") || !exists(OTTD_GAME_DIR "/lang/english.lng")) {
-        fatal("The game's files are missing.\n\nCopy the folder openttd of this release (openttd-card.zip) to the SD card: it "
-              "has the folders data, gm and lang.");
+    if (ottd_host_data_dir() == NULL && !ottd_data_in(OTTD_GAME_DIR)) {
+        fatal("The game's files are missing.\n\nInstall OpenTTD again from the app repository, or unpack openttd-card.zip of the "
+              "release on the SD card: it makes the folder openttd.");
     }
+    if (!ottd_first_run(OTTD_GAME_DIR)) {
+        fatal("The folder openttd on the SD card cannot be written.\n\nThe game keeps its settings and saved games there.");
+    }
+    ESP_LOGI(TAG, "The game's data: %s", ottd_host_data_dir() != NULL ? ottd_host_data_dir() : OTTD_GAME_DIR);
     ESP_LOGI(TAG, "Loading the engine: PSRAM %u free (block %u), internal %u free",
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM),
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));

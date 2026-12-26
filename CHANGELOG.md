@@ -10,5 +10,9 @@ The first build for a test play.
   `volume.txt`.
 - Computer players: built in, none by default, at most two.
 - Save and load on the SD card.
-- The engine is a file on the SD card, `openttd.plg`, which the app repository installs with the app;
-  `openttd-card.zip` of the release is the game's folder for the card.
+- Install and play: the app repository installs the engine (`openttd.plg`), OpenTTD's data files and the
+  free sets OpenGFX 0.4.7, OpenSFX 1.0.3 (made smaller) and OpenMSX 0.4.2 with the app, in
+  `/sd/apps/com.annejan.openttd`. The game looks there first and then in `/sd/openttd`.
+- Settings and saved games stay in `/sd/openttd`, which an update does not touch; the app makes the folder
+  and the first `openttd.cfg` itself.
+- `openttd-card.zip` of the release is the same data for an install by hand.

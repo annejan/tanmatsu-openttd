@@ -53,6 +53,7 @@ ${CC:-gcc} -O1 -g -Wall $HOSTINC -c "$C/port/app/ottd_input_map.c" -o "$OUT/obj/
 # The music: the app's player and the OPL emulator.
 D=$ROOT/components/dbopl
 ${CC:-gcc} -O1 -g -Wall $HOSTINC -I"$D/include" -c "$C/port/app/ottd_midi.c" -o "$OUT/obj/ottd_midi.o"
+${CC:-gcc} -O1 -g -Wall $HOSTINC -c "$C/port/app/ottd_first_run.c" -o "$OUT/obj/ottd_first_run.o"
 ${CC:-gcc} -O1 -g -Wall $HOSTINC -c "$C/port/app/ottd_music.c" -o "$OUT/obj/ottd_music.o"
 [ "$OUT/obj/dbopl.o" -nt "$D/dosbox/dbopl.cpp" ] || ${CXX:-g++} -O2 -w -I"$D" -c "$D/dosbox/dbopl.cpp" -o "$OUT/obj/dbopl.o"
 ${CXX:-g++} -O2 -w -I"$D" -I"$D/include" -c "$D/dbopl_c.cpp" -o "$OUT/obj/dbopl_c.o"

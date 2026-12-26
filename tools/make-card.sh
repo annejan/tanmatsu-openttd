@@ -8,7 +8,7 @@
 #   gm/     no_music.obm, the music set without music
 #   lang/   english.lng
 #   ai/     compat_*.nut, which every computer player needs; no players
-#   openttd.cfg  the first settings, when there is none
+# No openttd.cfg: the app writes the first one (port/app/ottd_first_run.c).
 #   gm/openmsx/        the music set OpenMSX, when its folder is given
 # Usage: make-card.sh <unpacked OpenGFX folder> <gen folder with lang/english.lng> <out folder> [<unpacked OpenMSX folder>]
 # OpenGFX comes from https://cdn.openttd.org/opengfx-releases/ (GPL-2.0): this
@@ -34,5 +34,4 @@ if [ $# -ge 4 ]; then
     mkdir -p "$OUT/gm/openmsx"
     cp "$4"/*.mid "$4"/openmsx.obm "$4"/license.txt "$4"/readme.txt "$OUT/gm/openmsx/"
 fi
-[ -e "$OUT/openttd.cfg" ] || cp "$ROOT/tools/openttd.cfg" "$OUT/openttd.cfg"
 du -sh "$OUT"

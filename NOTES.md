@@ -79,18 +79,45 @@ says so.
 **What the release is, against the installed test build (`host/up-rel`, built from `0288cae`).** The
 binaries of a release are built by GitHub Actions from the tagged commit, so they are never the same bytes
 as a local build: ESP-IDF puts `git describe` in the app, and the engine file carries the app's hash. In
-source, the release differs from the test build in 17 lines of three app files, and in nothing of the
-engine (`git diff 0288cae <tag> -- components main` shows them):
+source the release differs from the test build in the app and in one port file of the engine, and in
+nothing of OpenTTD itself (`git diff 0288cae <tag> -- components main` shows it all):
 
 - `ottd_app.c`: the engine is looked for in `/sd/apps/com.annejan.openttd/openttd.plg` first (where the
-  app repository installs it), then in `/sd/openttd/openttd.plg` as before;
-- the texts of two error screens (missing data, wrong engine file);
-- `ottd_tanmatsu.h`: the name of that path.
+  app repository installs it), then in `/sd/openttd/openttd.plg` as before; the game's data is looked for
+  in the same two places; the app makes `/sd/openttd` and the first `openttd.cfg`; the texts of the error
+  screens;
+- `ottd_first_run.c` (new, 50 lines): the first `openttd.cfg`, never over an existing one;
+- `tanmatsu_os.cpp` (in the engine file): the engine gets the store folder as its second search path, and
+  looks for the sounds and the music in both.
 
-The game's data in `openttd-card.zip` is byte for byte the folder that ran on the badge (OpenGFX, the small
-OpenSFX, OpenMSX, `english.lng`), plus licence texts and `CHANGED.txt` for OpenSFX. So the play test holds
-for the game; what it does not cover is an install from the app repository with the engine in
-`/sd/apps/...`. Test that once with the CI binary before the pull request (step 6).
+The game's data in the store entry and in `openttd-card.zip` is byte for byte the folder that ran on the
+badge (OpenGFX, the small OpenSFX, OpenMSX, `english.lng`), plus licence texts, `CHANGED.txt` for OpenSFX
+and `SOURCES.txt`. So the owner's play test holds for the game itself. It does not cover: the data read
+from `/sd/apps/com.annejan.openttd`, the first start with no `/sd/openttd`, and the install by the
+launcher. On the PC all three layouts ran (below); the badge slot is for the first two.
+
+**The store layout (2026-12-26, the owner's decision: the free data goes into the entry).** The entry has
+58 assets, 11,157,271 bytes, with `source_file` equal to `target_file`: `openttd.plg`, `SOURCES.txt`,
+`ai/` (2), `data/` (4 and the sets' folders `opengfx` 8 and `opensfx` 5), `gm/` (1 and `openmsx` 34),
+`lang/` (1). Two levels of folders; the longest path has 37 characters. What the launcher does with it
+(`tanmatsu-launcher/main/app_management.c` at `98acfb4`): it makes the folders on the way, has 256 bytes
+for a file's URL and 512 for its path, shows "Downloading asset '<name>'" in 64 bytes (a long name is cut
+on the screen only), has **no check of free space**, and on any failed download removes the whole app
+folder again. The last part of `target_file` is always the file, with or without a dot. Theme Hospital's
+entry has 402 assets five levels deep with paths up to 72 characters, Supaplex 117: 58 files two levels
+deep is well inside what works, so nothing is packed. Packing was looked at and not done: OpenTTD 1.0.5
+reads `.tar` files for graphics and AI, but not for a music set (`base_media_base.h:175`), and one file
+more or less is no gain against a second code path that no one tested on the badge.
+
+**Tested on the PC (2026-12-26)**, with the PC build of the same port files and a run folder per case; each
+case starts, makes a 64x64 game, saves it and takes a picture, with the sound and music drivers loaded:
+
+| Case | Data in | Player's folder before | Result |
+|---|---|---|---|
+| store | the store entry itself, made read-only | empty | runs; the folder gets `openttd.cfg` (800x480, OpenGFX), `save/t1.sav`, `hs.dat`; no file of the entry changed (SHA-256 of all) |
+| by hand | the player's folder (the zip unpacked) | data and an own `openttd.cfg` (400,240; map 128) | runs at 400x240; the own settings are kept |
+| both | both | data, no `openttd.cfg` | runs; saves in the player's folder |
+| none | nowhere | empty | "The game's files are missing", and nothing is written |
 
 **Checked on 2026-12-26:**
 
@@ -100,13 +127,23 @@ for the game; what it does not cover is an install from the app repository with 
   `.bin`), no session link, no e-mail address but the author's, no home path, no secret (the one hit for
   "token" is `GH_TOKEN: ${{ github.token }}` in the CI file).
 - `tools/reuse-check.sh` passes. `check-metadata.sh` passes on the store folder's copy (in the port's own
-  `metadata/` it reports the asset `openttd.plg` as missing, which is expected).
-- The description has 244 characters and only the characters the validator allows.
+  `metadata/` it reports the 58 assets as missing, which is expected: they are not in git).
+- The description has under 256 characters and only the characters the validator allows.
 - The branch is `master`; the CI file runs on `main` and `master`.
 
 **The store folder** is `~/Projects/tanmatsu-openttd-store`: `com.annejan.openttd/` (metadata, icons,
-LICENSE, and from the local clean build `openttd.bin` and `openttd.plg`, to be replaced by the CI files),
-`pull-request.md` and `release-notes.md` with FILL IN marks, `openttd-card.zip` of the local build.
+LICENSE, `openttd.bin` and the 58 assets, made by `tools/make-store.py` from the local clean build, to be
+made again from the CI files), `pull-request.md` and `release-notes.md` with FILL IN marks,
+`openttd-card.zip` of the local build.
+
+**The sets' sources.** OpenGFX and OpenMSX are GPL-2.0, and the entry gives them in the form the game
+reads (`.grf` made from NML and pictures, `.mid`), so their source is offered with them: `SOURCES.txt` in
+the entry and in the zip names the three source archives, CI attaches them to the GitHub release beside
+the zip (20 MB together, SHA-256 pinned in `tools/make-release-card.sh`), and they stay at
+cdn.openttd.org. OpenSFX asks for the authors' names and the licence with every copy (its `readme.txt`
+and `license.txt` go along) and that a changed copy says so (`CHANGED.txt`). Whether an offer in a file
+that points to another site is enough for the app repository's own copy is the owner's call; the facts
+are these.
 
 **The commands, in order** (after the owner's word):
 
@@ -119,17 +156,18 @@ gh repo create annejan/tanmatsu-openttd --public --source . --remote origin \
    --description "OpenTTD 1.0.5 for the Tanmatsu badge (ESP32-P4)"
 git push -u origin master
 gh run watch -R annejan/tanmatsu-openttd          # reuse and build must pass before the tag
-# 3. The tag makes the release with openttd-tanmatsu.bin, openttd.plg and openttd-card.zip.
+# 3. The tag makes the release with openttd-tanmatsu.bin, openttd.plg, openttd-card.zip and the three
+#    source archives of the sets.
 git tag -a v0.1.0 -m "OpenTTD for Tanmatsu 0.1.0" && git push origin refs/tags/v0.1.0
 gh run watch -R annejan/tanmatsu-openttd
 gh release edit v0.1.0 -R annejan/tanmatsu-openttd --notes-file ~/Projects/tanmatsu-openttd-store/release-notes.md
-# 4. The CI files into the store folder.
+# 4. The store entry from the CI files.
 cd ~/Projects/tanmatsu-openttd-store
-gh release download v0.1.0 -R annejan/tanmatsu-openttd -p openttd-tanmatsu.bin -O com.annejan.openttd/openttd.bin --clobber
-gh release download v0.1.0 -R annejan/tanmatsu-openttd -p openttd.plg -O com.annejan.openttd/openttd.plg --clobber
-gh release download v0.1.0 -R annejan/tanmatsu-openttd -p openttd-card.zip --clobber
-# 5. On the badge (a claim): the CI app by appfs_install, the CI openttd.plg to
-#    /sd/apps/com.annejan.openttd/openttd.plg, the zip's openttd folder on the card; start it once.
+gh release download v0.1.0 -R annejan/tanmatsu-openttd -p openttd-tanmatsu.bin -p openttd-card.zip --clobber
+python3 ~/Projects/tanmatsu-openttd/tools/make-store.py openttd-card.zip openttd-tanmatsu.bin .
+bash ~/Projects/tanmatsu-skills/skills/tanmatsu/scripts/check-metadata.sh com.annejan.openttd/metadata.json
+# 5. On the badge (a claim): the CI app by appfs_install, the entry's 58 assets to
+#    /sd/apps/com.annejan.openttd/ with their folders, /sd/openttd moved away; start it once.
 # 6. The pull request: port-game skill, references/release.md, "Pull request to
 #    Nicolai-Electronics/app-repository", steps 2 to 8, with com.annejan.openttd/ and pull-request.md.
 ```
@@ -583,3 +621,29 @@ with computer players 2,331,008 bytes in the file and 2,708,640 in memory (area 
 - Scrolling over new ground cost 22.7 ms of drawing a tick, the same ground again 8.9 ms: measure a scroll
   three times (there, back, there) before taking its first number as the cost of drawing. Source: run 8.
   Badge: yes. Belongs: performance.md.
+
+- **Free game data as assets: the app's folder is read-only data, the player's folder is elsewhere, and
+  the app makes the player's folder itself.** OpenTTD's free data (58 files, 11.2 MB) goes into the app
+  repository entry as assets and lands in `/sd/apps/<slug>/`, which the launcher deletes on every update;
+  settings and saves stay in `/sd/openttd`, which the app makes with a first settings file written from a
+  string in the app, never over an existing file. The engine needed no change for two folders: it has a
+  list of search paths, and the port gives it the store folder as "the folder of the program" (the
+  port's own `getcwd`/`chdir` answer what the engine sets) and the player's folder as the installation
+  folder and the place of the settings file. A zip that also holds a first settings file would replace
+  the player's own on an update: leave it out of the zip.
+  Source: `components/openttd/port/app/ottd_first_run.c`, `port/plugin/tanmatsu_os.cpp`, PC test table in
+  "The release, prepared and not done". Badge: no (PC only so far). Belongs: port-game
+  `references/release.md` (assets), `references/storage-memory.md`.
+- **The launcher's asset install, read from its source.** `source_file` and `target_file` may have folders
+  (made on the way), a file's URL has 256 bytes and its path 512, the name on the screen 64; there is no
+  check of free space on the card; a failed download removes the whole app folder; the last part of
+  `target_file` is always the file, with or without a dot (`filesystem_utils.c:203-225`). Existing entries go to 402 assets and five levels (Theme Hospital).
+  Source: `tanmatsu-launcher/main/app_management.c:135-240` at `98acfb4`;
+  `app-repository/com.annejan.themehospital/metadata.json` at `bdfe8ef`. Badge: no. Belongs: tanmatsu
+  `references/conventions/packaging.md`.
+- **A free set under the GPL is "object code" too: ship its licence file, name its source, and keep the
+  source archive beside your own release.** OpenGFX's `.grf` files are built from NML and pictures; its
+  source archive is 9.9 MB at cdn.openttd.org beside the binary zip (`*-source.tar.xz`). OpenSFX
+  (CC BY-SA 3.0) asks for the authors and the licence with every copy and a note on a changed copy.
+  Source: the sets' `license.txt` and `readme.txt`; `tools/make-release-card.sh` (`SOURCES.txt`).
+  Badge: no. Belongs: port-game `references/release.md`.

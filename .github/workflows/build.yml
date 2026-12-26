@@ -49,9 +49,14 @@ jobs:
           # build of the app (it is linked against the app's own functions).
           cp build/tanmatsu-release/openttd.plg openttd.plg
           # The folder for the SD card: OpenTTD's own files, the engine and
-          # the free sets from cdn.openttd.org (checked by SHA-256).
+          # the free sets from cdn.openttd.org (checked by SHA-256). The
+          # sets' source archives come along for the release.
           apt-get update -qq && apt-get install -y -qq zip unzip >/dev/null
-          tools/make-release-card.sh build/tanmatsu-release openttd-card.zip
+          tools/make-release-card.sh build/tanmatsu-release openttd-card.zip sets
+          cp sets/*-source.tar.xz .
+          # The app repository's entry is made from the zip: its asset list
+          # must be the one in metadata/metadata.json.
+          python3 tools/make-store.py openttd-card.zip openttd-tanmatsu.bin store
           # The debugging aids must not be in the app.
           ! grep -a -q "autotest.txt" openttd-tanmatsu.bin
           ! grep -a -q "script.txt" openttd.plg
@@ -63,6 +68,7 @@ jobs:
             openttd-tanmatsu.bin
             openttd.plg
             openttd-card.zip
+            *-source.tar.xz
 
   # A tag like v0.1.0 makes a GitHub release with the app, the engine and the card folder attached.
   release:
@@ -82,4 +88,4 @@ jobs:
         run: |
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
             gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes
-          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber openttd-tanmatsu.bin openttd.plg openttd-card.zip
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber openttd-tanmatsu.bin openttd.plg openttd-card.zip *-source.tar.xz

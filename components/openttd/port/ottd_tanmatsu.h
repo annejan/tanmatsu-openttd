@@ -17,8 +17,11 @@ extern "C" {
 // The engine: too large for the room that AppFS has, so it is a file that
 // the app loads into PSRAM (port/app/ottd_plugin.c).
 #define OTTD_PLUGIN   OTTD_GAME_DIR "/openttd.plg"
-// Where the app repository puts the engine that came with the app.
-#define OTTD_PLUGIN_STORE OTTD_SD_MOUNT "/apps/com.annejan.openttd/openttd.plg"
+// Where the app repository puts what came with the app: the engine and the
+// game's data. An update of the app replaces this folder, so the game writes
+// nothing there.
+#define OTTD_STORE_DIR    OTTD_SD_MOUNT "/apps/com.annejan.openttd"
+#define OTTD_PLUGIN_STORE OTTD_STORE_DIR "/openttd.plg"
 
 // Shows a message and goes back to the launcher. Does not return.
 typedef void (*ottd_fatal_fn)(const char* message);

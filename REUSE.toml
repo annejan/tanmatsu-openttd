@@ -4,7 +4,7 @@ version = 1
 # covers what cannot carry one.
 
 [[annotations]]
-path = ["README.md", "NOTES.md", "SCOUT.md", "REUSE.toml", ".gitignore", ".gitmodules", "tools/openttd.cfg", "scout/**", "CHANGELOG.md", "LICENSE", "metadata/metadata.json", "metadata/LICENSE"]
+path = ["README.md", "NOTES.md", "SCOUT.md", "REUSE.toml", ".gitignore", ".gitmodules", "scout/**", "CHANGELOG.md", "LICENSE", "metadata/metadata.json", "metadata/LICENSE"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Anne Jan Brouwer"
 SPDX-License-Identifier = "GPL-2.0-only"

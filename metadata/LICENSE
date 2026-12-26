@@ -64,13 +64,25 @@ ESP-IDF.
 9. The icon (metadata/icon16.png, icon32.png, icon64.png) is OpenTTD's own
    (media/ in the submodule), GPL-2.0-only.
 
-Not part of the app, but in the folder for the SD card:
+Not part of the app, but installed with it as files on the SD card (by the
+app repository in /sd/apps/com.annejan.openttd, or from openttd-card.zip in
+/sd/openttd). Each set has its own license.txt and readme.txt in its folder,
+and SOURCES.txt beside them says where the source of each part is.
 
-- OpenGFX 0.4.7 (data/opengfx), the graphics: GPL-2.0 (its license.txt).
+- OpenGFX 0.4.7 (data/opengfx), the graphics, unchanged: GPL-2.0
+  (data/opengfx/license.txt). Source: opengfx-0.4.7-source.tar.xz, with the
+  release of this port and at https://cdn.openttd.org/opengfx-releases/0.4.7/
 - OpenSFX 1.0.3 (data/opensfx), the sounds, changed for this port to
-  11025 Hz and 8 bits by tools/make-sfx.py: CC BY-SA 3.0, GPL-2.0-or-later
-  and CDDL 1.1, as its readme.txt lists for each sound.
-- OpenMSX 0.4.2 (gm/openmsx), the music: GPL-2.0 (its license.txt).
+  11025 Hz and 8 bits by tools/make-sfx.py (data/opensfx/CHANGED.txt): the
+  sounds CC BY-SA 3.0 Unported, its other files GPL-2.0-or-later and
+  CDDL 1.1; data/opensfx/readme.txt names the author and the licence of every
+  sound, data/opensfx/license.txt has the three texts. Source:
+  opensfx-1.0.3-source.tar.xz, with the release of this port and at
+  https://cdn.openttd.org/opensfx-releases/1.0.3/
+- OpenMSX 0.4.2 (gm/openmsx), the music, unchanged: GPL-2.0
+  (gm/openmsx/license.txt; readme.txt names the author of every song).
+  Source: openmsx-0.4.2-source.tar.xz, with the release of this port and at
+  https://cdn.openttd.org/openmsx-releases/0.4.2/
 
 This port is not made or endorsed by the OpenTTD team.
 

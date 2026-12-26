@@ -118,17 +118,40 @@ extern "C" int __wrap_fclose(FILE *f)
 	return res;
 }
 
+/* The engine makes two of its search paths with getcwd() and chdir(): the
+ * working directory, which is "/" here (and so is not searched), and the
+ * directory of the program, to which it changes for a moment. The program's
+ * name is given as a file in the folder of the data that came with the app
+ * (ottd_engine_main), so that folder is searched, and before the game's own
+ * folder (GLOBAL_DATA_DIR). */
+static char _cwd[MAX_PATH] = "/";
+
 extern "C" char *ottd_getcwd(char *buffer, size_t size)
 {
-	if (size < 2) return NULL;
-	buffer[0] = '/';
-	buffer[1] = '\0';
+	if (size < strlen(_cwd) + 1) return NULL;
+	strcpy(buffer, _cwd);
 	return buffer;
 }
 
 extern "C" int ottd_chdir(const char *path)
 {
+	snprintf(_cwd, sizeof(_cwd), "%s", path[0] != '\0' ? path : "/");
 	return 0;
+}
+
+/* A file of the game's data: in the folder that came with the app, or else in
+ * the game's folder. */
+static bool DataFile(const char *name)
+{
+	char path[MAX_PATH];
+	struct stat sb;
+	const char *data = ottd_host_data_dir();
+	if (data != NULL) {
+		snprintf(path, sizeof(path), "%s/%s", data, name);
+		if (stat(path, &sb) == 0) return true;
+	}
+	snprintf(path, sizeof(path), "%s/%s", ottd_host_dir(), name);
+	return stat(path, &sb) == 0;
 }
 
 /* debug.cpp writes its lines to stderr with fprintf(): its fprintf is this
@@ -156,19 +179,13 @@ extern "C" int ottd_engine_main(void)
 	static char dir[MAX_PATH], config[MAX_PATH], exe[MAX_PATH];
 	snprintf(dir, sizeof(dir), "%s", ottd_host_dir());
 	snprintf(config, sizeof(config), "%s/openttd.cfg", dir);
-	snprintf(exe, sizeof(exe), "%s/openttd", dir);
+	const char *data = ottd_host_data_dir();
+	snprintf(exe, sizeof(exe), "%s/openttd", data != NULL ? data : "");
 
 	/* Sound only with a set of sounds on the card: without one the amplifier
-	 * would be on for nothing. */
-	static char sfx[MAX_PATH];
-	struct stat sb;
-	snprintf(sfx, sizeof(sfx), "%s/data/opensfx/opensfx.cat", dir);
-	bool sound = stat(sfx, &sb) == 0 && ottd_host_audio_rate() != 0;
-
-	/* Music only with sound, and with the songs on the card. */
-	static char msx[MAX_PATH];
-	snprintf(msx, sizeof(msx), "%s/gm/openmsx/openmsx.obm", dir);
-	bool music = sound && stat(msx, &sb) == 0;
+	 * would be on for nothing. Music only with sound, and with the songs. */
+	bool sound = DataFile("data/opensfx/opensfx.cat") && ottd_host_audio_rate() != 0;
+	bool music = sound && DataFile("gm/openmsx/openmsx.obm");
 
 	static char a_c[] = "-c", a_v[] = "-v", a_tan[] = "tanmatsu", a_s[] = "-s", a_m[] = "-m", a_null[] = "null",
 		a_b[] = "-b", a_8bpp[] = "8bpp-optimized", a_d[] = "-d", a_level[] = "misc=1,grf=1,driver=1,sl=1";
