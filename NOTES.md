@@ -104,7 +104,27 @@ Facts only; the decision is the owner's.
 
 ## The badge protocol
 
-Nothing was sent to the badge. No badgelink command, no claim.
+The badge is shared (descent-port, themehospital-port, rct-port, picodrive-port, rr-port). This port: holder
+`openttd-port`, slots of at most 8 minutes, SD folder `/sd/openttd` only, the app deleted after each round
+(`badgelink.sh appfs delete com.annejan.openttd`). All sub-sessions have one claim identity for the MCP
+server ("yours" under every holder's name): the holder's name in `badge_status` is the only guard, so a
+claim is made only on a plain "claim: free".
+
+| Run | When | What | Result |
+|---|---|---|---|
+| 1 | 2026-12-26 03:10 to 03:15 | 16 data files (6.1 MB) and `openttd.plg` up in about 3 minutes; app `d3764a6c6` (10 pages) installed; `script1.txt`: title, new game 64x64, 300 ticks | Ran at the first try. Title screen and game proven by frame dumps (`host/badge/run1/*.png`). App deleted, badge left in BadgeLink mode. |
+
+Numbers of run 1 (on the badge, debug build, `-Os`, one core converts):
+
+- Plugin load 191 ms (1,465,296 bytes), 116 constructors 2 ms. Engine start to the title's first tick 8.5 s:
+  the base set check 2.5 s, three GRF passes of 0.5 s, the title game.
+- PSRAM free: 28.3 MB before the plugin's start, 20.9 MB at the title, 21.6 MB in a 64x64 game; least ever
+  13.7 MB (while a new game is made: the old and the new map are both there). Internal RAM 355 KB free.
+  Stack of the game task: 250 KB of 256 KB left.
+- A new 64x64 game: 7 s from the command to the first picture.
+- Play, 64x64, nothing built, view at rest: 300 ticks in 9011 ms (full speed is 30 ms a tick); a tick's game
+  part 126 us, drawing 145 us.
+- A full 800x480 picture to the panel's colours: 11.5 to 12.6 ms on one core.
 
 ## Build list
 
@@ -115,6 +135,9 @@ Nothing was sent to the badge. No badgelink command, no claim.
 | PC, 1.3.3 | as 1.0.5 | built for its size only: text 5.2 MB, bss 1.5 MB |
 | PC, 1.10.3 | dedicated build, `-fpermissive -fno-lifetime-dse` | built for its size only: bss 19.3 MB |
 | RV32 objects | `scout/rv32-objects.sh` for 1.0.5 (80 s), 1.3.3, 16.0 (about 15 minutes) | sizes in `SCOUT.md` |
+| PC reference, `pc/build.sh` | the port's engine side with `pc/pc_host.c`, one core, 2 minutes | title, new game, save, load, 400x240 by script; pictures in `host/pc/run/shots` |
+| Badge, `fee6bef` | first build: app 624,384 bytes, plugin 1,463,408 in the file and 1,808,960 in memory | not run |
+| Badge, `2eb824a`+ (ELF `d3764a6c6`) | sound driver, key repeat; app 628,528, plugin 1,465,296 | run 1 |
 
 ## Lessons for the skill
 
