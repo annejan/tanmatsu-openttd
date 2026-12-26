@@ -12,7 +12,11 @@
 //   stats <label>        a log line: ticks and their times since the last one
 //   move <x> <y>         the pointer
 //   click <x> <y>        a click of the left button; rclick: the right one
-//   scancode <hex>       a key of the keyboard, as the badge sends it
+//   scancode <hex>       a key of the keyboard, as the badge sends it; goes to the engine directly
+//   bsp <event>          an event of the badge that goes through the app's input task:
+//                        scan <hex>, nav <space_l|space_m|space_r|vol_up|vol_down> <0|1>,
+//                        power, mouse <dx> <dy> <wheel> <buttons>
+//   tone <Hz>            a test tone over the game's sound; 0 ends it
 //   fast <0|1>           fast forward
 //   size <w> <h>         another size of the picture
 //   log <text>           a line in the log
@@ -132,6 +136,10 @@ static void Command(char *line)
 		_release_button = line[0] == 'r' ? 1 : 0;
 		TanmatsuButton(_release_button, true);
 		_wait_ticks = 2;
+	} else if (strcmp(line, "bsp") == 0) {
+		if (!ottd_host_test_input(arg)) Log("script: bsp %s FAILED", arg);
+	} else if (strcmp(line, "tone") == 0) {
+		ottd_host_test_tone(a);
 	} else if (strcmp(line, "scancode") == 0) {
 		TanmatsuScancode((uint32)strtoul(arg, NULL, 16));
 	} else if (strcmp(line, "fast") == 0) {

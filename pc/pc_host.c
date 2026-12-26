@@ -8,6 +8,7 @@
 
 #define _GNU_SOURCE
 #include "ottd_host.h"
+#include "ottd_input_map.h"
 
 #include <errno.h>
 #include <malloc.h>
@@ -23,9 +24,61 @@ static uint8_t* picture;
 static int      width, height;
 static unsigned presents, pixels;
 
+// Input: only what the test script feeds (the script's "bsp" lines). The
+// events are the badge's own (bsp/input.h) and pass the app's own map
+// (port/app/ottd_input_map.c); only the task and the queue of ottd_input.c
+// are not here.
+#define PLACES 256
+static ottd_input_t     places[PLACES];
+static unsigned         first, count;
+static ottd_mouse_sum_t mouse_sum;
+static uint8_t          mouse_buttons;
+static int              volume = 50;
+
 bool ottd_host_input(ottd_input_t* out) {
-    (void)out;
-    return false;
+    if (count == 0) {
+        return false;
+    }
+    *out  = places[first];
+    first = (first + 1) % PLACES;
+    count--;
+    return true;
+}
+
+static void put(const ottd_input_t* event) {
+    if (count < PLACES) {
+        places[(first + count++) % PLACES] = *event;
+    }
+}
+
+bool ottd_host_test_input(const char* line) {
+    bsp_input_event_t event;
+    ottd_input_t      out = {0};
+    int               dx, dy, wheel, buttons, step = 0;
+    switch (ottd_input_parse_test(line, &event, &dx, &dy, &wheel, &buttons)) {
+        case 1:
+            if (ottd_input_from_bsp(&event, &out, &step)) {
+                put(&out);
+            }
+            if (step != 0) {
+                volume += step;
+                volume  = volume < 0 ? 0 : volume > 100 ? 100 : volume;
+                fprintf(stderr, "pc: volume %d\n", volume);
+            }
+            return true;
+        case 2:
+            if (ottd_input_from_mouse(&mouse_sum, dx, dy, wheel, (uint8_t)buttons, (uint8_t)(buttons ^ mouse_buttons),
+                                      count < PLACES / 2, &out)) {
+                put(&out);
+            }
+            mouse_buttons = (uint8_t)buttons;
+            return true;
+        default: return false;
+    }
+}
+
+void ottd_host_test_tone(int hz) {
+    (void)hz;
 }
 
 const char* ottd_host_dir(void) {

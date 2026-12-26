@@ -16,6 +16,7 @@
 #include "freertos/task.h"
 #include "ottd_app.h"
 #include "ottd_host.h"
+#include "ottd_input_map.h"
 #include "usb_mouse.h"
 
 static const char TAG[] = "ottd-input";
@@ -31,38 +32,25 @@ static void put(const ottd_input_t* event) {
     }
 }
 
-static bool from_bsp(const bsp_input_event_t* in, ottd_input_t* out) {
-    switch (in->type) {
-        case INPUT_EVENT_TYPE_SCANCODE:
-            out->kind = OTTD_IN_SCANCODE;
-            out->code = in->args_scancode.scancode;
-            return true;
-        case INPUT_EVENT_TYPE_NAVIGATION:
-            out->code = in->args_navigation.state;
-            switch (in->args_navigation.key) {
-                case BSP_INPUT_NAVIGATION_KEY_SPACE_L: out->kind = OTTD_IN_SPACE_L; return true;
-                case BSP_INPUT_NAVIGATION_KEY_SPACE_M: out->kind = OTTD_IN_SPACE_M; return true;
-                case BSP_INPUT_NAVIGATION_KEY_SPACE_R: out->kind = OTTD_IN_SPACE_R; return true;
-                default: return false;
-            }
-        case INPUT_EVENT_TYPE_ACTION:
-            out->kind = OTTD_IN_POWER;
-            return in->args_action.type == BSP_INPUT_ACTION_TYPE_POWER_BUTTON && in->args_action.state;
-        default: return false;
-    }
-}
+// Reports for the test script, in place of a USB mouse.
+static QueueHandle_t test_mouse;
+typedef struct {
+    int16_t dx, dy;
+    int8_t  wheel;
+    uint8_t buttons, changed;
+} test_report_t;
 
 static void input_task(void* arg) {
     const QueueHandle_t source = (QueueHandle_t)arg;
     int                 power  = 0;
-    int                 move_x = 0, move_y = 0;  // of the mouse, not in the queue yet
-    uint8_t             last_buttons = 0;
+    ottd_mouse_sum_t    sum    = {0};
     while (!stopping) {
         bsp_input_event_t in;
-        ottd_input_t      event = {0};
-        const bool        got   = xQueueReceive(source, &in, pdMS_TO_TICKS(8)) == pdTRUE;
-        event.t                 = esp_timer_get_time();
-        if (got && from_bsp(&in, &event)) {
+        ottd_input_t      event  = {0};
+        int               volume = 0;
+        const bool        got    = xQueueReceive(source, &in, pdMS_TO_TICKS(8)) == pdTRUE;
+        event.t                  = esp_timer_get_time();
+        if (got && ottd_input_from_bsp(&in, &event, &volume)) {
             ottd_autotest_person();
             // The first press asks the game to end; the second one does not
             // wait for a game that no longer listens.
@@ -71,30 +59,56 @@ static void input_task(void* arg) {
             }
             put(&event);
         }
-        int     dx, dy, wheel;
-        uint8_t buttons, changed;
-        if (usb_mouse_poll(&dx, &dy, &wheel, &buttons, &changed)) {
-            move_x += dx;
-            move_y += dy;
-            // Movement alone waits while the queue is half full: the engine
-            // is busy, and one event with the sum is enough.
-            if (changed != 0 || wheel != 0 || buttons != last_buttons || uxQueueSpacesAvailable(events) > PLACES / 2) {
-                event.kind    = OTTD_IN_MOUSE;
-                event.dx      = (int16_t)move_x;
-                event.dy      = (int16_t)move_y;
-                event.wheel   = (int8_t)wheel;
-                event.buttons = last_buttons = buttons;
-                event.changed = changed;
-                if (changed != 0) {
-                    ottd_autotest_person();
-                }
-                put(&event);
-                move_x = move_y = 0;
-            }
+        if (volume != 0) {
+            ottd_volume_step(volume);
+        }
+        int           dx, dy, wheel;
+        uint8_t       buttons, changed;
+        test_report_t report;
+        bool          mouse = usb_mouse_poll(&dx, &dy, &wheel, &buttons, &changed);
+        if (!mouse && test_mouse != NULL && xQueueReceive(test_mouse, &report, 0) == pdTRUE) {
+            dx      = report.dx;
+            dy      = report.dy;
+            wheel   = report.wheel;
+            buttons = report.buttons;
+            changed = report.changed;
+            mouse   = true;
+        } else if (mouse && changed != 0) {
+            ottd_autotest_person();
+        }
+        if (mouse && ottd_input_from_mouse(&sum, dx, dy, wheel, buttons, changed,
+                                           uxQueueSpacesAvailable(events) > PLACES / 2, &event)) {
+            put(&event);
         }
     }
     task = NULL;
     vTaskDelete(NULL);
+}
+
+bool ottd_host_test_input(const char* line) {
+#ifdef OTTD_RELEASE
+    (void)line;
+    return false;
+#else
+    static uint8_t    last_buttons;
+    bsp_input_event_t event;
+    int               dx, dy, wheel, buttons;
+    switch (ottd_input_parse_test(line, &event, &dx, &dy, &wheel, &buttons)) {
+        case 1:
+            // Into the BSP's own queue: the input task takes it from there as a real key.
+            return bsp_input_inject_event(&event) == ESP_OK;
+        case 2: {
+            if (test_mouse == NULL) {
+                test_mouse = xQueueCreate(32, sizeof(test_report_t));
+            }
+            const test_report_t report = {(int16_t)dx, (int16_t)dy, (int8_t)wheel, (uint8_t)buttons,
+                                          (uint8_t)(buttons ^ last_buttons)};
+            last_buttons               = (uint8_t)buttons;
+            return test_mouse != NULL && xQueueSend(test_mouse, &report, 0) == pdTRUE;
+        }
+        default: return false;
+    }
+#endif
 }
 
 void ottd_input_start(void) {

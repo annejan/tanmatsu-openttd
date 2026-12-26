@@ -236,7 +236,7 @@ static const KeyMap _set1[0x59] = {
 
 enum {
 	SC_LCTRL = 0x1D, SC_LSHIFT = 0x2A, SC_RSHIFT = 0x36, SC_LALT = 0x38, SC_TAB = 0x0F, SC_FN = 0x55,
-	SC_F1 = 0x3B, SC_F6 = 0x40,
+	SC_F1 = 0x3B, SC_F6 = 0x40, SC_SPACE = 0x39, SC_BACKSPACE = 0x0E, SC_DELETE = 0x53,
 	SC_UP = 0x48, SC_LEFT = 0x4B, SC_RIGHT = 0x4D, SC_DOWN = 0x50,
 	SC_RELEASE = 0x80,
 };
@@ -334,6 +334,14 @@ static void Scancode(uint32 scancode)
 		}
 	}
 
+	/* The three keys of the badge's space bar share this scancode, and each
+	 * has an event of its own: left and right are the mouse buttons, the middle
+	 * one is the space bar. A USB keyboard's space bar sends the middle one's
+	 * event too (tpk_badge_hid). So the scancode itself is nothing. */
+	if (!escaped && code == SC_SPACE) return;
+	/* Fn with Backspace is Delete, which the badge does not have. */
+	if (_fn && !escaped && code == SC_BACKSPACE) code = SC_DELETE;
+
 	int arrow = ArrowOf(code);
 	if (arrow >= 0) {
 		if (down && _fn) {
@@ -417,7 +425,12 @@ static void PollEvents()
 			case OTTD_IN_SCANCODE: Scancode(in.code); break;
 			case OTTD_IN_SPACE_L:  TanmatsuButton(0, in.code != 0); break;
 			case OTTD_IN_SPACE_R:  TanmatsuButton(1, in.code != 0); break;
-			case OTTD_IN_SPACE_M:  break;
+			case OTTD_IN_SPACE_M:
+				if (in.code != 0) {
+					uint32 key = WKC_SPACE | (_shift_l || _shift_r ? WKC_SHIFT : 0) | (_ctrl_l || _ctrl_r ? WKC_CTRL : 0);
+					HandleKeypress((key << 16) + ' ');
+				}
+				break;
 			case OTTD_IN_POWER:    HandleExitGameRequest(); break;
 			case OTTD_IN_MOUSE:
 				MovePointer(in.dx, in.dy);

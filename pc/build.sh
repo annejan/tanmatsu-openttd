@@ -44,6 +44,12 @@ while read -r f; do
     fi
 done < "$OUT/files.txt"
 [ $fail = 0 ] || exit 1
-${CC:-gcc} -O1 -g -I"$C/port" -c "$ROOT/pc/pc_host.c" -o "$OUT/obj/pc_host.o"
+# The app's input map, with the badge's own event header (bsp/input.h of the
+# managed component, which a badge build fetches) over three stub headers.
+BSP=$ROOT/managed_components/badgeteam__badge-bsp
+[ -f "$BSP/bsp/input.h" ] || { echo "No $BSP: make a badge build first"; exit 1; }
+HOSTINC="-I$C/port -I$C/port/app -I$ROOT/pc/stubs -I$BSP"
+${CC:-gcc} -O1 -g -Wall $HOSTINC -c "$C/port/app/ottd_input_map.c" -o "$OUT/obj/ottd_input_map.o"
+${CC:-gcc} -O1 -g $HOSTINC -c "$ROOT/pc/pc_host.c" -o "$OUT/obj/pc_host.o"
 ${CXX:-g++} "$OUT"/obj/*.o -Wl,--wrap=fopen -Wl,--wrap=fclose -lz -o "$OUT/openttd-pc"
 ls -la "$OUT/openttd-pc"

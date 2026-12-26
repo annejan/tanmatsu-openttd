@@ -92,9 +92,83 @@ static volatile bool audio_on;
 static uint32_t      audio_frames;
 static volatile int  audio_peak;
 
+// The volume: the volume keys change it in steps of 5 (the input task), and
+// volume.txt in the game's folder keeps it for the next start.
+#define VOLUME_FILE    OTTD_GAME_DIR "/volume.txt"
+#define VOLUME_DEFAULT 50
+static int         volume = -1;
+static atomic_bool volume_changed;
+
+static int volume_now(void) {
+    if (volume < 0) {
+        volume  = VOLUME_DEFAULT;
+        FILE* f = fopen(VOLUME_FILE, "r");
+        if (f != NULL) {
+            int v;
+            if (fscanf(f, "%d", &v) == 1 && v >= 0 && v <= 100) {
+                volume = v;
+            }
+            fclose(f);
+        }
+    }
+    return volume;
+}
+
+void ottd_volume_step(int step) {
+    const int v = volume_now() + step;
+    volume      = v < 0 ? 0 : v > 100 ? 100 : v;
+    if (audio_on) {
+        tpk_audio_set_volume(volume);
+    }
+    atomic_store(&volume_changed, true);
+    ESP_LOGI(TAG, "Volume %d", volume);
+}
+
+// Not on the input task: the card may make it wait.
+static void volume_save(void) {
+    if (!atomic_exchange(&volume_changed, false)) {
+        return;
+    }
+    FILE* f = fopen(VOLUME_FILE, "w");
+    if (f != NULL) {
+        fprintf(f, "%d\n", volume);
+        fclose(f);
+    }
+}
+
+#ifndef OTTD_RELEASE
+// A test tone over the game's sound (the script's "tone <Hz>", 0: off): a
+// microphone finds one frequency in a room in which it does not find a beep.
+static volatile int tone_hz;
+
+void ottd_host_test_tone(int hz) {
+    tone_hz = hz;
+}
+#else
+void ottd_host_test_tone(int hz) {
+    (void)hz;
+}
+#endif
+
 static void audio_cb(int16_t* samples, int frames) {
     if (audio_on) {
         audio_fill(samples, frames);
+#ifndef OTTD_RELEASE
+        if (tone_hz > 0) {
+            static uint32_t phase;
+            const uint32_t  step = (uint32_t)(((uint64_t)tone_hz << 32) / TPK_AUDIO_SAMPLE_RATE);
+            for (int i = 0; i < frames; i++) {
+                // A triangle wave: its harmonics are weak, and it needs no sine table.
+                const uint32_t p = phase >> 16;
+                const int      v = (p < 32768 ? (int)p - 16384 : 49152 - (int)p) / 2;
+                for (int c = 0; c < 2; c++) {
+                    const int sum      = samples[2 * i + c] + v;
+                    samples[2 * i + c] = (int16_t)(sum > 32767 ? 32767 : sum < -32768 ? -32768 : sum);
+                }
+                phase += step;
+            }
+        }
+#endif
         audio_frames += (uint32_t)frames;
         // The loudest sample, for the heartbeat: tells a silent mixer from a silent speaker.
         int peak = audio_peak;
@@ -120,13 +194,13 @@ bool ottd_host_audio_start(void (*fill)(int16_t* samples, int frames)) {
         ESP_LOGW(TAG, "The sound did not start");
         return false;
     }
-    // A fixed volume for now: the volume keys are not handled yet (NOTES.md).
-    tpk_audio_set_volume(30);
+    tpk_audio_set_volume(volume_now());
     ESP_LOGI(TAG, "Sound at %d Hz, volume %d", TPK_AUDIO_SAMPLE_RATE, tpk_audio_get_volume());
     return true;
 }
 
 void ottd_host_audio_stop(void) {
+    volume_save();
     if (audio_on) {
         audio_on = false;
         tpk_audio_stop();
@@ -252,6 +326,7 @@ static void heartbeat_extra(char* text, size_t size) {
         audio_peak   = 0;
     }
     ticks = tick_us = draw_us = 0;
+    volume_save();
     tpk_sdlog_sync();
 }
 

@@ -16,6 +16,8 @@ void ottd_input_stop(void);
 void ottd_leave_now(void);
 // A key or a mouse button: a person plays, no time limit (ottd_app.c).
 void ottd_autotest_person(void);
+// The volume keys: a step of the speaker's volume, kept for the next start.
+void ottd_volume_step(int step);
 
 // Loads the engine from `path` into the plugin area and runs its
 // constructors. On failure: false, with a text for the player in `error`.

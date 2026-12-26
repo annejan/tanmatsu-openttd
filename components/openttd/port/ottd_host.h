@@ -34,6 +34,13 @@ typedef struct {
 
 // The next input event; false when there is none.
 bool ottd_host_input(ottd_input_t* out);
+// For the test script: one event of the badge (a key, a space-bar key, the
+// volume keys, a report of the USB mouse), which then takes the same way as a
+// real one. The lines are in port/app/ottd_input_map.h. False: not known, or
+// a release build.
+bool ottd_host_test_input(const char* line);
+// For the test script: a tone of this frequency over the game's sound; 0 ends it.
+void ottd_host_test_tone(int hz);
 
 // The game's folder, without a slash at its end: "/sd/openttd" on the badge.
 const char* ottd_host_dir(void);
