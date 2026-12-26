@@ -32,6 +32,7 @@ static const char TAG[] = "ottd-video";
 
 static uint16_t* pictures[2];
 static int       first_row[2], end_row[2];  // the rows of each picture that are behind the engine's
+static ottd_span_t behind[2][FULL_H];     // and the pixels of each of those rows
 static int       drawing;
 static int       width, height;
 static bool      ready, shown;
@@ -67,6 +68,9 @@ bool ottd_host_video_start(int w, int h) {
     for (int i = 0; i < 2; i++) {
         first_row[i] = 0;
         end_row[i]   = h;
+        for (int y = 0; y < FULL_H; y++) {
+            behind[i][y] = (ottd_span_t){0, (int16_t)(y < h ? w : 0)};
+        }
     }
     ESP_LOGI(TAG, "Picture %dx%d", w, h);
     return true;
@@ -95,24 +99,32 @@ void ottd_host_palette(const uint8_t* rgbx, int first, int count) {
     }
 }
 
-__attribute__((optimize("O3"))) static void convert_rows(uint16_t* picture, const uint8_t* bits, int pitch, int first,
-                                                         int end) {
-    const uint16_t* const pal = palette;
+// Returns the number of pixels.
+__attribute__((optimize("O3"))) static uint32_t convert_rows(uint16_t* picture, const uint8_t* bits, int pitch,
+                                                             int first, int end, const ottd_span_t* spans) {
+    const uint16_t* const pal    = palette;
+    uint32_t              pixels = 0;
     for (int y = first; y < end; y++) {
+        int       x     = spans[y].left < 0 ? 0 : spans[y].left;
+        const int right = spans[y].right > width ? width : spans[y].right;
+        if (x >= right) {
+            continue;
+        }
         const uint8_t* src = bits + (size_t)y * (size_t)pitch;
         uint16_t*      dst = picture + (size_t)y * FULL_W;
-        int            x   = 0;
-        for (; x + 4 <= width; x += 4) {
+        pixels += (uint32_t)(right - x);
+        for (; x + 4 <= right; x += 4) {
             const uint16_t a = pal[src[x]], b = pal[src[x + 1]], c = pal[src[x + 2]], d = pal[src[x + 3]];
             dst[x]           = a;
             dst[x + 1]       = b;
             dst[x + 2]       = c;
             dst[x + 3]       = d;
         }
-        for (; x < width; x++) {
+        for (; x < right; x++) {
             dst[x] = pal[src[x]];
         }
     }
+    return pixels;
 }
 
 // Only the pixels with a colour number from `low` up: after a change of the
@@ -158,33 +170,38 @@ __attribute__((optimize("O3"))) static void recolour_rows(uint16_t* picture, con
 static TaskHandle_t      helper;
 static SemaphoreHandle_t helper_go, helper_done;
 static struct {
-    uint16_t*      picture;
-    const uint8_t* bits;
-    int            pitch, first, end;
-    unsigned       low;
+    uint16_t*          picture;
+    const uint8_t*     bits;
+    int                pitch, first, end;
+    unsigned           low;
+    const ottd_span_t* spans;
+    uint32_t           pixels;
 } helper_job;
 
-static void some_rows(uint16_t* picture, const uint8_t* bits, int pitch, int first, int end, unsigned low) {
+static uint32_t some_rows(uint16_t* picture, const uint8_t* bits, int pitch, int first, int end, unsigned low,
+                          const ottd_span_t* spans) {
     if (low == NO_RECOLOUR) {
-        convert_rows(picture, bits, pitch, first, end);
-    } else {
-        recolour_rows(picture, bits, pitch, first, end, low);
+        return convert_rows(picture, bits, pitch, first, end, spans);
     }
+    recolour_rows(picture, bits, pitch, first, end, low);
+    return 0;
 }
 
 static void helper_task(void* arg) {
     (void)arg;
     for (;;) {
         xSemaphoreTake(helper_go, portMAX_DELAY);
-        some_rows(helper_job.picture, helper_job.bits, helper_job.pitch, helper_job.first, helper_job.end,
-                  helper_job.low);
+        helper_job.pixels = some_rows(helper_job.picture, helper_job.bits, helper_job.pitch, helper_job.first,
+                                      helper_job.end, helper_job.low, helper_job.spans);
         xSemaphoreGive(helper_done);
     }
 }
 
-static void convert(uint16_t* picture, const uint8_t* bits, int pitch, int first, int end, unsigned low) {
+// With `spans`: those pixels. Without: the pixels of the colours from `low` up.
+static uint32_t convert(uint16_t* picture, const uint8_t* bits, int pitch, int first, int end, unsigned low,
+                        const ottd_span_t* spans) {
     if (end <= first) {
-        return;
+        return 0;
     }
     if (helper == NULL && helper_go == NULL) {
         helper_go   = xSemaphoreCreateBinary();
@@ -197,8 +214,7 @@ static void convert(uint16_t* picture, const uint8_t* bits, int pitch, int first
     }
     // A few rows are done sooner than a task is woken.
     if (helper == NULL || end - first < 32) {
-        some_rows(picture, bits, pitch, first, end, low);
-        return;
+        return some_rows(picture, bits, pitch, first, end, low, spans);
     }
     const int mid      = (first + end) / 2;
     helper_job.picture = picture;
@@ -207,12 +223,14 @@ static void convert(uint16_t* picture, const uint8_t* bits, int pitch, int first
     helper_job.first   = mid;
     helper_job.end     = end;
     helper_job.low     = low;
+    helper_job.spans   = spans;
     xSemaphoreGive(helper_go);
-    some_rows(picture, bits, pitch, first, mid, low);
+    const uint32_t pixels = some_rows(picture, bits, pitch, first, mid, low, spans);
     xSemaphoreTake(helper_done, portMAX_DELAY);
+    return pixels + helper_job.pixels;
 }
 
-void ottd_host_present(const uint8_t* bits, int pitch, int first, int end) {
+void ottd_host_present(const uint8_t* bits, int pitch, int first, int end, const ottd_span_t* spans) {
     tpk_crashlog_progress();
     if (!ready) {
         return;
@@ -223,8 +241,20 @@ void ottd_host_present(const uint8_t* bits, int pitch, int first, int end) {
     if (end > height) {
         end = height;
     }
-    // Both pictures are now behind in these rows.
+    // Both pictures are now behind in these pixels.
     for (int i = 0; i < 2 && end > first; i++) {
+        for (int y = first; y < end; y++) {
+            if (spans[y].left >= spans[y].right) {
+                continue;
+            }
+            ottd_span_t* b = &behind[i][y];
+            if (b->left >= b->right) {
+                *b = spans[y];
+            } else {
+                b->left  = spans[y].left < b->left ? spans[y].left : b->left;
+                b->right = spans[y].right > b->right ? spans[y].right : b->right;
+            }
+        }
         if (end_row[i] <= first_row[i]) {
             first_row[i] = first;
             end_row[i]   = end;
@@ -243,18 +273,18 @@ void ottd_host_present(const uint8_t* bits, int pitch, int first, int end) {
         vTaskDelay(1);
     }
     const int64_t t1 = esp_timer_get_time();
-    if (end_row[drawing] <= first_row[drawing]) {
-        first_row[drawing] = end_row[drawing] = 0;
+    if (end_row[drawing] > first_row[drawing]) {
+        stats.pixels += convert(picture, bits, pitch, first_row[drawing], end_row[drawing], NO_RECOLOUR, behind[drawing]);
+        for (int y = first_row[drawing]; y < end_row[drawing]; y++) {
+            behind[drawing][y] = (ottd_span_t){0, 0};
+        }
     }
-    convert(picture, bits, pitch, first_row[drawing], end_row[drawing], NO_RECOLOUR);
     if (recolour[drawing] != NO_RECOLOUR) {
-        // The rows that were not converted keep their pixels; only the
+        // The pixels that were not converted keep their colour; only the
         // changed colours are written.
-        convert(picture, bits, pitch, 0, first_row[drawing], recolour[drawing]);
-        convert(picture, bits, pitch, end_row[drawing], height, recolour[drawing]);
+        convert(picture, bits, pitch, 0, height, recolour[drawing], NULL);
         stats.recolours++;
     }
-    stats.rows        += (uint32_t)(end_row[drawing] - first_row[drawing]);
     first_row[drawing] = end_row[drawing] = 0;
     recolour[drawing]  = NO_RECOLOUR;
     if (width == FULL_W) {

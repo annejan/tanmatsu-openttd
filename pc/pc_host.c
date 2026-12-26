@@ -21,7 +21,7 @@
 static uint8_t  palette[256][3];
 static uint8_t* picture;
 static int      width, height;
-static unsigned presents, rows;
+static unsigned presents, pixels;
 
 bool ottd_host_input(ottd_input_t* out) {
     (void)out;
@@ -33,8 +33,18 @@ const char* ottd_host_dir(void) {
     return dir != NULL ? dir : ".";
 }
 
+static void (*audio_fill)(int16_t* samples, int frames);
+static int  audio_peak;
+static long audio_loud, audio_total;
+
 void ottd_host_log(const char* line) {
     fprintf(stderr, "%s\n", line);
+    if (audio_total > 0 && strstr(line, "script") != NULL) {
+        fprintf(stderr, "pc: sound since the last line: loudest %d, %ld of %ld samples above 256\n", audio_peak,
+                audio_loud, audio_total);
+        audio_peak = 0;
+        audio_loud = audio_total = 0;
+    }
 }
 
 void ottd_host_error(const char* text) {
@@ -47,8 +57,23 @@ int64_t ottd_host_time_us(void) {
     return (int64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
 }
 
+// The sound: no sound card is opened. The mixer is asked for the samples of
+// the time that the engine sleeps, and the loudest of each part of the script
+// is printed, to tell sound from silence.
+
 void ottd_host_sleep_ms(unsigned ms) {
     usleep(ms * 1000);
+    if (audio_fill != NULL && ms > 0 && ms <= 100) {
+        static int16_t samples[4410 * 2];
+        const int      frames = (int)ms * 44;
+        audio_fill(samples, frames);
+        for (int i = 0; i < frames * 2; i++) {
+            const int v = samples[i] < 0 ? -samples[i] : samples[i];
+            audio_peak  = v > audio_peak ? v : audio_peak;
+            audio_loud += v > 256;
+        }
+        audio_total += frames * 2;
+    }
 }
 
 void ottd_host_alive(void) {
@@ -80,12 +105,17 @@ void ottd_host_palette(const uint8_t* rgbx, int first, int count) {
     }
 }
 
-void ottd_host_present(const uint8_t* bits, int pitch, int first_row, int end_row) {
+void ottd_host_present(const uint8_t* bits, int pitch, int first_row, int end_row, const ottd_span_t* spans) {
+    // Only the pixels that the engine says changed: a picture from the script
+    // shows it when the engine's account of them is wrong.
     for (int y = first_row; y < end_row && y < height; y++) {
-        memcpy(picture + (size_t)y * width, bits + (size_t)y * pitch, (size_t)width);
+        const int left = spans[y].left < 0 ? 0 : spans[y].left, right = spans[y].right > width ? width : spans[y].right;
+        if (left < right) {
+            memcpy(picture + (size_t)y * width + left, bits + (size_t)y * pitch + left, (size_t)(right - left));
+            pixels += (unsigned)(right - left);
+        }
     }
     presents++;
-    rows += (unsigned)(end_row - first_row);
 }
 
 bool ottd_host_shot(const char* name) {
@@ -101,8 +131,8 @@ bool ottd_host_shot(const char* name) {
     for (int i = 0; i < width * height; i++) {
         fwrite(palette[picture[i]], 1, 3, f);
     }
-    fprintf(stderr, "pc: %u presents, %u rows on average\n", presents, presents ? rows / presents : 0);
-    presents = rows = 0;
+    fprintf(stderr, "pc: %u presents, %u pixels on average\n", presents, presents ? pixels / presents : 0);
+    presents = pixels = 0;
     return fclose(f) == 0;
 }
 
@@ -113,12 +143,12 @@ void ottd_host_frame_stats(unsigned ticks, unsigned tick_us, unsigned draw_us) {
 }
 
 unsigned ottd_host_audio_rate(void) {
-    return 0;
+    return 44100;
 }
 
 bool ottd_host_audio_start(void (*fill)(int16_t* samples, int frames)) {
-    (void)fill;
-    return false;
+    audio_fill = fill;
+    return true;
 }
 
 void ottd_host_audio_stop(void) {

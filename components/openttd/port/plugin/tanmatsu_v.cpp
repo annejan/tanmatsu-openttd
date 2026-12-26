@@ -56,10 +56,26 @@ static int _dirty_bottom;     ///< One past the last changed row; 0: nothing cha
 
 /* ---- The picture ---- */
 
+/* The changed pixels of each row. The rows between two changed places far
+ * apart (the status bar and a vehicle) are not changed, and a narrow change
+ * (a vehicle) is not a whole row: the conversion to the panel's colours is
+ * the largest cost of a picture, 10 ms for all of it. */
+static ottd_span_t _span[480];
+static const ottd_span_t _no_span = { 32767, 0 };
+
 void VideoDriver_Tanmatsu::MakeDirty(int left, int top, int width, int height)
 {
+	int right = min(left + width, _screen.width);
+	int bottom = min(top + height, min(_screen.height, (int)lengthof(_span)));
+	left = max(left, 0);
+	top = max(top, 0);
+	if (left >= right || top >= bottom) return;
 	if (top < _dirty_top) _dirty_top = top;
-	if (top + height > _dirty_bottom) _dirty_bottom = top + height;
+	if (bottom > _dirty_bottom) _dirty_bottom = bottom;
+	for (int y = top; y < bottom; y++) {
+		if (left < _span[y].left) _span[y].left = left;
+		if (right > _span[y].right) _span[y].right = right;
+	}
 }
 
 static bool _palette_changed; ///< Colours changed since the last present
@@ -67,7 +83,11 @@ static bool _palette_changed; ///< Colours changed since the last present
 static void WholePictureDirty()
 {
 	_dirty_top = 0;
-	_dirty_bottom = _screen.height;
+	_dirty_bottom = min(_screen.height, (int)lengthof(_span));
+	for (int y = 0; y < _dirty_bottom; y++) {
+		_span[y].left = 0;
+		_span[y].right = _screen.width;
+	}
 }
 
 static void UpdatePalette(int first, int count)
@@ -114,15 +134,17 @@ static void Present()
 	_dirty_top = _screen.height;
 	_dirty_bottom = 0;
 	_palette_changed = false;
-	ottd_host_present(_bits, _screen.pitch, top, bottom);
+	ottd_host_present(_bits, _screen.pitch, top, bottom, _span);
+	for (int y = top; y < bottom; y++) _span[y] = _no_span;
 }
 
-/** Shows the whole picture now; for the test script, before a picture is saved. */
+/** Shows what changed now; for the test script, before a picture is saved.
+ * Not the whole picture: a picture from the script then also shows a pixel
+ * that the changed rows missed. */
 void TanmatsuPresentAll()
 {
 	UpdateWindows();
 	CheckPaletteAnim();
-	WholePictureDirty();
 	Present();
 }
 
@@ -146,6 +168,7 @@ static bool SetSize(int w, int h)
 	_cur_resolution.width = w;
 	_cur_resolution.height = h;
 	memset(_bits, 0, (size_t)w * h);
+	WholePictureDirty();
 
 	BlitterFactoryBase::GetCurrentBlitter()->PostResize();
 	UpdatePalette(0, 256);
@@ -156,6 +179,7 @@ static bool SetSize(int w, int h)
 const char *VideoDriver_Tanmatsu::Start(const char * const *parm)
 {
 	_bits = MallocT<uint8>(_sizes[0].width * _sizes[0].height);
+	for (uint y = 0; y < lengthof(_span); y++) _span[y] = _no_span;
 	for (uint i = 0; i < lengthof(_sizes); i++) _resolutions[i] = _sizes[i];
 	_num_resolutions = lengthof(_sizes);
 	_fullscreen = true;
@@ -421,6 +445,8 @@ void VideoDriver_Tanmatsu::MainLoop()
 
 	TanmatsuScriptLoad();
 
+	uint32 last_shown = 0;
+	bool show = true;
 	for (;;) {
 		uint32 prev_cur_ticks = cur_ticks; // to check for wrapping
 		InteractiveRandom(); // randomness
@@ -447,13 +473,20 @@ void VideoDriver_Tanmatsu::MainLoop()
 			_dirkeys = (_arrow[0] ? 1 : 0) | (_arrow[1] ? 2 : 0) | (_arrow[2] ? 4 : 0) | (_arrow[3] ? 8 : 0);
 			if (old_ctrl_pressed != _ctrl_pressed) HandleCtrlChanged();
 
+			/* In fast forward a tick is shorter than a picture: the game is
+			 * drawn and shown at the normal pace, not after every tick. */
+			show = !(_fast_forward && !_pause_mode) || cur_ticks - last_shown >= 30;
+
 			int64 t0 = ottd_host_time_us();
 			GameLoop();
 			int64 t1 = ottd_host_time_us();
-			UpdateWindows();
-			if (++pal_tick > 4) {
-				CheckPaletteAnim();
-				pal_tick = 1;
+			if (show) {
+				last_shown = cur_ticks;
+				UpdateWindows();
+				if (++pal_tick > 4) {
+					CheckPaletteAnim();
+					pal_tick = 1;
+				}
 			}
 			int64 t2 = ottd_host_time_us();
 			TanmatsuScriptTick((uint)(t1 - t0), (uint)(t2 - t1));
@@ -462,7 +495,8 @@ void VideoDriver_Tanmatsu::MainLoop()
 		} else {
 			CSleep(1);
 			DrawMouseCursor();
+			show = true;
 		}
-		Present();
+		if (show) Present();
 	}
 }

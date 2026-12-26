@@ -167,7 +167,11 @@ extern "C" int ottd_engine_main(void)
 
 	static char a_c[] = "-c", a_v[] = "-v", a_tan[] = "tanmatsu", a_s[] = "-s", a_m[] = "-m", a_null[] = "null",
 		a_b[] = "-b", a_8bpp[] = "8bpp-optimized", a_d[] = "-d", a_level[] = "misc=1,grf=1,driver=1,sl=1";
-	char *argv[] = { exe, a_c, config, a_v, a_tan, a_s, sound ? a_tan : a_null, a_m, a_null, a_b, a_8bpp, a_d, a_level, NULL };
+	/* The sounds set by name: of two sets without a missing file the engine
+	 * takes the first that it finds, and NoSound has no file to miss. */
+	static char a_S[] = "-S", a_sfx[] = "OpenSFX", a_nosound[] = "NoSound";
+	char *argv[] = { exe, a_c, config, a_v, a_tan, a_s, sound ? a_tan : a_null, a_S, sound ? a_sfx : a_nosound,
+			a_m, a_null, a_b, a_8bpp, a_d, a_level, NULL };
 
 	SetRandomSeed((uint32)time(NULL) ^ (uint32)ottd_host_time_us());
 	return ttd_main(lengthof(argv) - 1, argv);

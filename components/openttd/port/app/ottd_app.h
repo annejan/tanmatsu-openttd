@@ -26,8 +26,8 @@ int  ottd_plugin_run(void);
 // Pictures since the last call, and the time the app spent on them.
 typedef struct {
     uint32_t pictures;
-    uint32_t rows;        // rows that were turned into the panel's colours, all pictures
-    uint32_t recolours;   // pictures whose other rows got the changed colours only
+    uint32_t pixels;      // pixels that were turned into the panel's colours, all pictures
+    uint32_t recolours;   // pictures in which the pixels of changed colours were written
     uint32_t convert_us;  // 8 bits to the panel's colours, all pictures
     uint32_t wait_us;     // waiting for the panel to let go of a picture
 } ottd_video_stats_t;

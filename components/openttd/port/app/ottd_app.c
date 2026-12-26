@@ -112,7 +112,9 @@ bool ottd_host_audio_start(void (*fill)(int16_t* samples, int frames)) {
         ESP_LOGW(TAG, "The sound did not start");
         return false;
     }
-    ESP_LOGI(TAG, "Sound at %d Hz", TPK_AUDIO_SAMPLE_RATE);
+    // A fixed volume for now: the volume keys are not handled yet (NOTES.md).
+    tpk_audio_set_volume(50);
+    ESP_LOGI(TAG, "Sound at %d Hz, volume %d", TPK_AUDIO_SAMPLE_RATE, tpk_audio_get_volume());
     return true;
 }
 
@@ -231,8 +233,8 @@ static void heartbeat_extra(char* text, size_t size) {
     ottd_video_stats_t v;
     ottd_video_take_stats(&v);
     const uint32_t n = ticks ? ticks : 1, p = v.pictures ? v.pictures : 1;
-    snprintf(text, size, "%u ticks, game %u us and drawing %u us a tick; %u pictures of %u rows (%u with new colours), to the panel's colours %u us, wait %u us",
-             (unsigned)ticks, (unsigned)(tick_us / n), (unsigned)(draw_us / n), (unsigned)v.pictures, (unsigned)(v.rows / p),
+    snprintf(text, size, "%u ticks, game %u us and drawing %u us a tick; %u pictures of %u pixels (%u with new colours), to the panel's colours %u us, wait %u us",
+             (unsigned)ticks, (unsigned)(tick_us / n), (unsigned)(draw_us / n), (unsigned)v.pictures, (unsigned)(v.pixels / p),
              (unsigned)v.recolours,
              (unsigned)(v.convert_us / p), (unsigned)(v.wait_us / p));
     if (audio_on) {
