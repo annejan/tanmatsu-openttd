@@ -181,29 +181,33 @@ in `tanmatsu_os.cpp`, removes the old file first) is built, runs on the PC and p
 by a person. The owner's `/sd/openttd` has an `openttd.cfg.new` from the old build; it is harmless and
 the next save of the settings replaces it.
 
-**The commands for the owner** (a worker may not make a public repository). After the owner's word, in
-`~/Projects/tanmatsu-openttd`, with the date of 0.1.0 filled in in `CHANGELOG.md` (done: 2026-12-26):
+**0.1.0 is out; 0.1.1 is prepared.** The owner made the repository and pushed on 2026-12-26
+(`github.com/annejan/tanmatsu-openttd`); `v0.1.0` is the build of `e69d9d7`, with the music an octave too
+low. 0.1.1 is commit `52f78f5` and what follows it, local until the owner's or the coordinator's push.
+Nothing went to the app repository yet.
+
+The commands for 0.1.1, in `~/Projects/tanmatsu-openttd`, after the start check on the badge ("The start
+check of 0.1.1" below) and with the date of 0.1.1 filled in in `CHANGELOG.md` and committed:
 
 ```
-# (a) the repository and the one branch
-gh repo create annejan/tanmatsu-openttd --public --source . --remote origin --description "OpenTTD 1.0.5 for the Tanmatsu badge (ESP32-P4)" && git push -u origin master
-# (b) when the build on GitHub is green: the tag, which makes the release
-git tag -a v0.1.0 -m "OpenTTD for Tanmatsu 0.1.0" && git push origin refs/tags/v0.1.0
-```
-
-After (b), a worker can do the rest (no publication of a repository in it):
-
-```
+git push origin master
+gh run watch -R annejan/tanmatsu-openttd          # reuse and build must pass before the tag
+git tag -a v0.1.1 -m "OpenTTD for Tanmatsu 0.1.1" && git push origin refs/tags/v0.1.1
 gh run watch -R annejan/tanmatsu-openttd
-gh release edit v0.1.0 -R annejan/tanmatsu-openttd --notes-file ~/Projects/tanmatsu-openttd-store/release-notes.md
+gh release edit v0.1.1 -R annejan/tanmatsu-openttd --notes-file ~/Projects/tanmatsu-openttd-store/release-notes.md
 # The store entry from the CI files.
 cd ~/Projects/tanmatsu-openttd-store
-gh release download v0.1.0 -R annejan/tanmatsu-openttd -p openttd-tanmatsu.bin -p openttd-card.zip --clobber
+gh release download v0.1.1 -R annejan/tanmatsu-openttd -p openttd-tanmatsu.bin -p openttd-card.zip --clobber
 python3 ~/Projects/tanmatsu-openttd/tools/make-store.py openttd-card.zip openttd-tanmatsu.bin .
 bash ~/Projects/tanmatsu-skills/skills/tanmatsu/scripts/check-metadata.sh com.annejan.openttd/metadata.json
-# The pull request: port-game skill, references/release.md, "Pull request to
+# The pull request (only on the owner's word): port-game skill, references/release.md, "Pull request to
 # Nicolai-Electronics/app-repository", steps 2 to 8, with com.annejan.openttd/ and pull-request.md.
 ```
+
+**The release check in CI was no check until 0.1.1.** The three lines `! grep -a -q ... ` in the build
+step could never stop the job: `set -e` ignores a command after `!`. `tools/check-release.sh` does the
+same three checks with `exit 1`; run locally it passes on the release build and fails on the debug build
+(two finds) and on the test-folder build (three). 0.1.0's binaries were checked by hand at the time.
 
 ## The licence record
 
@@ -713,3 +717,9 @@ with computer players 2,331,008 bytes in the file and 2,708,640 in memory (area 
   Source: `components/openttd/port/app/ottd_midi.c` `voice_pitch()`; tanmatsu-doom's
   `candidates/chocolate-doom/src/i_oplmusic.c:167,837`; the measurement in the changelog of 0.1.1.
   Badge: no. Belongs: port-game `references/audio.md` (OPL music).
+- **`! grep -q text file` in a CI step is not a check.** The shell's `set -e` ignores the result of a
+  command that starts with `!`, so the step goes on when the text is there. Write
+  `if grep -q ...; then echo ...; exit 1; fi`, or a script, and run it once on a build that must fail.
+  Source: `.github/workflows/build.yml` before 0.1.1; `tools/check-release.sh`; local proof in "The release
+  check in CI". Badge: no. Belongs: tanmatsu `references/conventions/packaging.md` (CI) or port-game
+  `references/release.md`.

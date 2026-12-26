@@ -57,11 +57,8 @@ jobs:
           # The app repository's entry is made from the zip: its asset list
           # must be the one in metadata/metadata.json.
           python3 tools/make-store.py openttd-card.zip openttd-tanmatsu.bin store
-          # The debugging aids must not be in the app.
-          ! grep -a -q "autotest.txt" openttd-tanmatsu.bin
-          ! grep -a -q "script.txt" openttd.plg
-          # The player's folder is /sd/openttd, not a test folder.
-          ! grep -a -q "openttd-test" openttd-tanmatsu.bin
+          # The debugging aids and a test folder must not be in a release.
+          tools/check-release.sh openttd-tanmatsu.bin openttd.plg
           sha256sum openttd-tanmatsu.bin openttd.plg openttd-card.zip
       - uses: actions/upload-artifact@v7
         with:
