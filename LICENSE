@@ -31,6 +31,8 @@ ESP-IDF.
    otherwise: usb_mouse.c, usb_mouse.h, tools/mklicense.sh,
    tools/reuse-check.sh and the CI file (MIT), ottd_font.h (CC0-1.0),
    ottd_screen.c (GPL-2.0-or-later).
+   The letters in ottd_font.h are unscii-16 by Viznut
+   (http://viznut.fi/unscii/), which is in the public domain.
 
 4. The DOSBox OPL emulator (components/dbopl/dosbox) is copyright (C)
    2002-2018 The DOSBox Team, under the GNU General Public License, version 2
