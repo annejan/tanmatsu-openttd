@@ -139,11 +139,6 @@ script and has no time limit.
 `tests/make-input-script.py` writes the script that feeds the keyboard's, the mouse's and the volume keys'
 own events through the app's input code; `tests/make-music-test.py` writes a song for a microphone.
 
-## Thanks
-
-The letters of the start and error screens are [Unscii](http://viznut.fi/unscii/) by Viznut, a bitmap font
-in the public domain.
-
 ## Licence
 
 OpenTTD is under the GNU General Public License, version 2 only, and so are this port's own files unless
