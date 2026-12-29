@@ -142,7 +142,7 @@ case starts, makes a 64x64 game, saves it and takes a picture, with the sound an
 - The description has under 256 characters and only the characters the validator allows.
 - The branch is `master`; the CI file runs on `main` and `master`.
 
-**The store folder** is `~/Projects/tanmatsu-openttd-store`: `com.annejan.openttd/` (metadata, icons,
+**The store folder** is `~/Projects/store-releases/openttd`: `com.annejan.openttd/` (metadata, icons,
 LICENSE, `openttd.bin` and the 58 assets, made by `tools/make-store.py` from the local clean build, to be
 made again from the CI files), `pull-request.md` and `release-notes.md` with FILL IN marks,
 `openttd-card.zip` of the local build.
@@ -194,9 +194,9 @@ git push origin master
 gh run watch -R annejan/tanmatsu-openttd          # reuse and build must pass before the tag
 git tag -a v0.1.1 -m "OpenTTD for Tanmatsu 0.1.1" && git push origin refs/tags/v0.1.1
 gh run watch -R annejan/tanmatsu-openttd
-gh release edit v0.1.1 -R annejan/tanmatsu-openttd --notes-file ~/Projects/tanmatsu-openttd-store/release-notes.md
+gh release edit v0.1.1 -R annejan/tanmatsu-openttd --notes-file ~/Projects/store-releases/openttd/release-notes.md
 # The store entry from the CI files.
-cd ~/Projects/tanmatsu-openttd-store
+cd ~/Projects/store-releases/openttd
 gh release download v0.1.1 -R annejan/tanmatsu-openttd -p openttd-tanmatsu.bin -p openttd-card.zip --clobber
 python3 ~/Projects/tanmatsu-openttd/tools/make-store.py openttd-card.zip openttd-tanmatsu.bin .
 bash ~/Projects/tanmatsu-skills/skills/tanmatsu/scripts/check-metadata.sh com.annejan.openttd/metadata.json
